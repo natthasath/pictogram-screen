@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>Lock Screen Pictograms</title>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="styles.css">
+<script src="screens.js" defer></script>
+<script src="overlay.js" defer></script>
+</head>
+<body>
+<main class="stage">
+  <div class="screen" id="screen">
+    <header class="top">
+      <div class="who">
+        <div class="who-name" id="name"></div>
+        <div class="who-role" id="role"></div>
+      </div>
+      <div class="clock">
+        <div class="clock-time" id="time"></div>
+        <div class="clock-date" id="date"></div>
+      </div>
+    </header>
+
+    <section class="status">
+      <svg class="pictogram" id="icon" viewBox="0 0 240 240" role="img"></svg>
+      <h1 class="status-th" id="title-th"></h1>
+      <p class="status-en" id="title-en"></p>
+      <div class="status-note" id="note"></div>
+    </section>
+
+    <footer class="locked">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>
+      <span>หน้าจอนี้ถูกล็อก · This workstation is locked</span>
+    </footer>
+  </div>
+</main>
+</body>
+</html>

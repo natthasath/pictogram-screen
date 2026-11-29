@@ -1,0 +1,142 @@
+# 🎉 Lock Screen Pictograms
+
+A full-screen status board to leave on your monitor when you step away. It shows one of 16 bilingual (Thai · English) pictogram screens with a live clock and your name, so people know where you are and when you'll be back.
+
+![platform](https://img.shields.io/badge/platform-windows%2011-0078D4)
+![.NET Framework](https://img.shields.io/badge/.NET%20Framework-4.8-512BD4)
+
+### ✨ Features
+
+- **Two forms**: a Windows 11 tray app (`dist\PictogramScreen.exe`) and a plain web page (`index.html`)
+- **16 status screens**: in a meeting, lunch, out of office, server room and more, each with its own pictogram and accent color
+- **Global hotkeys**: the tray app listens from any program and covers every monitor
+- **Screen-saver behavior**: any key, click or mouse move dismisses the screen, then Windows locks (optional)
+- **Customizable**: name, role, dark or light theme, plus the hotkey, note and accent color for each screen
+- **Works offline**: the font and page files are embedded in the exe
+
+### 🖥️ Lock Screens
+
+Each screen has a default hotkey, **Ctrl+Alt+Shift** + the key below. The note is the text in the pill under the title; you can edit it in Settings. Text in `[brackets]` is a placeholder for you to fill in.
+
+**Meetings & calls**
+
+| Key | Screen | Default note |
+| :---: | --- | --- |
+| `M` | ติดประชุม · In a Meeting | กลับมาประมาณ [เวลา] · Back around [TIME] |
+| `V` | ประชุมออนไลน์ · On a Video Call | กลับมาประมาณ [เวลา] · Back around [TIME] |
+| `T` | อบรม / สัมมนา · In Training | กลับมาประมาณ [เวลา] · Back around [TIME] |
+| `P` | กำลังคุยโทรศัพท์ · On the Phone | กรุณารอสักครู่ · Please wait a moment |
+
+**Breaks**
+
+| Key | Screen | Default note |
+| :---: | --- | --- |
+| `R` | เข้าห้องน้ำ · Restroom Break | กลับมาใน 5 นาที · Back in 5 minutes |
+| `L` | พักกลางวัน · Lunch Break | กลับมาเวลา [13:00] · Back at [1:00 PM] |
+| `C` | พักดื่มกาแฟ · Coffee Break | กลับมาใน 15 นาที · Back in 15 minutes |
+| `S` | พักยืดเส้นยืดสาย · Stretch Break | กลับมาใน 5 นาที · Back in 5 minutes |
+
+**Away**
+
+| Key | Screen | Default note |
+| :---: | --- | --- |
+| `A` | ไม่อยู่ที่โต๊ะ · Away from Desk | กลับมาประมาณ [เวลา] · Back around [TIME] |
+| `B` | เดี๋ยวกลับมา · Be Right Back | กลับมาใน [X] นาที · Back in [X] minutes |
+| `O` | ออกไปปฏิบัติงานนอกสถานที่ · Out of Office | ติดต่อด่วน โทร [เบอร์โทร] · Urgent: call [PHONE] |
+| `H` | กลับบ้านแล้ว · Gone for the Day | พบกันวันทำการถัดไป · See you next working day |
+
+**Focus & IT work**
+
+| Key | Screen | Default note |
+| :---: | --- | --- |
+| `D` | ห้ามรบกวน · Do Not Disturb | กรุณาส่งข้อความแทน · Please leave a message |
+| `K` | อยู่ห้องเซิร์ฟเวอร์ · In the Server Room | ติดต่อด่วน โทรภายใน [เบอร์ภายใน] · Ext. [EXT] |
+| `I` | ออกไปซัพพอร์ตผู้ใช้งาน · On-site IT Support | อยู่ที่ [ห้อง / ชั้น] · At [ROOM / FLOOR] |
+| `U` | กำลังอัปเดตระบบ · System Updating | กรุณาอย่าปิดเครื่อง · Please do not turn off |
+
+### 🧊 Folder Structure
+
+| Path | Purpose |
+| --- | --- |
+| `app/src/*.cs` | Windows app: tray icon, global hotkeys, overlay windows and the Settings window |
+| `app/web/` | Page the Windows app displays (reuses `src/styles.css` and `src/screens.js`) |
+| `src/screens.js` | Data for each screen: hotkey, Thai and English titles, note, accent color and SVG pictogram |
+| `src/app.js` | Web page: rendering, clock, hotkeys and settings |
+| `src/styles.css` | 1920×1080 layout, scaled to fit any display |
+| `build.ps1` | Builds `dist\PictogramScreen.exe` |
+
+### ✅ Requirements
+
+- **Windows app**: Windows 11 with the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) (included with Windows 11)
+- **Build**: nothing to install. `build.ps1` uses the C# compiler built into Windows (.NET Framework 4.8)
+- **Web page**: any modern browser
+
+### 🚀 Installation
+
+Run the prebuilt app:
+
+```powershell
+.\dist\PictogramScreen.exe
+```
+
+Or build it from source. On the first run, the script downloads the WebView2 SDK and the IBM Plex Sans Thai font:
+
+```powershell
+.\build.ps1
+```
+
+For the web version, open `index.html` in a browser. No build or server is needed.
+
+### ⚙️ Configuration
+
+Double-click the tray icon to open **Settings**:
+
+| Setting | Description |
+| --- | --- |
+| Name / Role | Shown at the top left of every screen |
+| Theme | `dark` or `light` |
+| Lock Windows on dismiss | Lock Windows after the screen is dismissed (on by default) |
+| Start with Windows | Launch the app when you sign in |
+| Hotkey | Select the cell and press the new combination. It must include Ctrl or Alt. Press Delete to clear it |
+| Note / Accent | Pill text and color for each screen. Double-click the color cell to pick a color |
+
+- Settings are saved in `%APPDATA%\PictogramScreen\settings.json`
+- If another program already uses a default hotkey, the app moves that screen to a free key (Ctrl+Alt+Shift+1–9, 0, then F1–F12). It saves the new key and tells you which one it picked
+- In Settings, a hotkey that is taken by another program shows in red
+
+In the web page, **Ctrl+Alt+Shift+Q** opens settings for name, role, theme, and the note and accent of the screen currently showing. These are saved in the browser.
+
+### 🏆 Usage
+
+Press **Ctrl+Alt+Shift** plus a screen's key (see [Lock Screens](#️-lock-screens)) to show it. The web page adds two more keys:
+
+| Key | Action |
+| :---: | --- |
+| `Q` | Settings (web page only) |
+| `F` | Fullscreen (web page only) |
+
+**Windows app**
+
+- Press a hotkey to cover every monitor with that screen. The tray menu always lists the hotkeys currently in use
+- Press any key, click, or move the mouse to dismiss it, like a screen saver
+- Right-click the tray icon to show any screen, open **Settings**, turn on **Start with Windows**, or exit
+
+> [!WARNING]
+> By default, dismissing the screen locks Windows, so you need your password to get back in. You can turn this off in the tray menu.
+
+**Web page**
+
+- Shortcuts work with either the Thai or the English keyboard layout, but only while the browser window is focused
+- Open a screen directly by its URL hash, for example `index.html#lunch`
+
+### ⚠️ Troubleshooting
+
+| Problem | Fix |
+| --- | --- |
+| "Some hotkeys are taken" notification | Another program uses that combination. The app already switched to a free key; see the tray menu, or pick another key in Settings |
+| Screen disappears after a few minutes | The screen has no time limit, but Windows still turns off the display or sleeps on its normal schedule. Change **Settings › System › Power** |
+
+### 🙏 Credits
+
+- [IBM Plex Sans Thai](https://github.com/google/fonts/tree/main/ofl/ibmplexsansthai), licensed under the SIL Open Font License (`app/web/fonts/OFL.txt`)
+- [Microsoft Edge WebView2](https://developer.microsoft.com/microsoft-edge/webview2/), which renders the lock screen

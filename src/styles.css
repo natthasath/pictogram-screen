@@ -1,0 +1,190 @@
+:root {
+  --bg: #0F1419;
+  --fg: #F2F4F5;
+  --muted: #9AA4AE;
+  --accent: #2F80ED;
+  --pill: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+:root[data-theme="light"] {
+  --bg: #F6F7F8;
+  --fg: #111418;
+  --muted: #5B6570;
+  --pill: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: 'IBM Plex Sans Thai', system-ui, sans-serif;
+  overflow: hidden;
+}
+
+/* The screen is laid out at 1920x1080 and scaled to fit the display. */
+.stage {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.screen {
+  width: 1920px;
+  height: 1080px;
+  flex: none;
+  padding: 72px 96px 64px;
+  display: flex;
+  flex-direction: column;
+  transform: scale(var(--scale, 1));
+  cursor: none;
+}
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.who { display: flex; flex-direction: column; gap: 6px; }
+.who-name { font-size: 30px; font-weight: 600; }
+.who-role { font-size: 22px; color: var(--muted); }
+
+.clock { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.clock-time { font-size: 64px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+.clock-date { font-size: 22px; color: var(--muted); }
+
+.status {
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+}
+
+.pictogram {
+  width: 380px;
+  height: 380px;
+  margin-bottom: 16px;
+  color: var(--accent);
+}
+
+.status-th {
+  margin: 0;
+  font-size: 120px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.status-en {
+  margin: 0;
+  font-size: 40px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.status-note {
+  margin-top: 20px;
+  padding: 16px 40px;
+  border-radius: 999px;
+  background: var(--pill);
+  border: 2px solid var(--accent);
+  font-size: 30px;
+  font-weight: 500;
+}
+
+.status-note:empty { display: none; }
+
+.locked {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  font-size: 20px;
+  color: var(--muted);
+}
+
+/* Settings dialog (Ctrl+Alt+Shift+Q) */
+.settings {
+  width: min(480px, calc(100vw - 32px));
+  padding: 28px;
+  border: 1px solid color-mix(in srgb, var(--muted) 40%, transparent);
+  border-radius: 16px;
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+  font-size: 16px;
+}
+
+.settings::backdrop { background: rgb(0 0 0 / 0.6); }
+
+.settings h2 { margin: 0 0 20px; font-size: 22px; font-weight: 600; }
+
+.settings form { display: flex; flex-direction: column; gap: 14px; }
+
+.settings label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.settings input,
+.settings select,
+.settings button {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid color-mix(in srgb, var(--muted) 50%, transparent);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  font-size: 16px;
+}
+
+.settings select option { background: var(--bg); }
+
+.settings input[type="color"] { width: 88px; padding: 4px; }
+
+.settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.settings button { cursor: pointer; }
+
+.settings button[type="submit"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+
+.keys summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+
+.keys ul {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+}
+
+.keys kbd {
+  display: inline-block;
+  min-width: 6.5em;
+  font-family: ui-monospace, Consolas, monospace;
+  color: var(--muted);
+}

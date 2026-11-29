@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lock Screen Pictograms</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="src/styles.css">
+<script src="src/screens.js" defer></script>
+<script src="src/app.js" defer></script>
+</head>
+<body>
+<main class="stage" id="stage">
+  <div class="screen" id="screen">
+    <header class="top">
+      <div class="who">
+        <div class="who-name" id="name"></div>
+        <div class="who-role" id="role"></div>
+      </div>
+      <div class="clock">
+        <div class="clock-time" id="time"></div>
+        <div class="clock-date" id="date"></div>
+      </div>
+    </header>
+
+    <section class="status">
+      <svg class="pictogram" id="icon" viewBox="0 0 240 240" role="img"></svg>
+      <h1 class="status-th" id="title-th"></h1>
+      <p class="status-en" id="title-en"></p>
+      <div class="status-note" id="note"></div>
+    </section>
+
+    <footer class="locked">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>
+      <span>หน้าจอนี้ถูกล็อก · This workstation is locked</span>
+    </footer>
+  </div>
+</main>
+
+<dialog class="settings" id="settings">
+  <form method="dialog" id="settings-form">
+    <h2>ตั้งค่า · Settings</h2>
+    <label>ชื่อ-นามสกุล · Name
+      <input name="name" autocomplete="name" placeholder="[ชื่อ-นามสกุล]">
+    </label>
+    <label>ตำแหน่ง · หน่วยงาน · Role
+      <input name="role" placeholder="[ตำแหน่ง · หน่วยงาน]">
+    </label>
+    <label>ธีม · Theme
+      <select name="theme">
+        <option value="dark">Dark</option>
+        <option value="light">Light</option>
+      </select>
+    </label>
+    <label>ข้อความหน้าจอนี้ · Note for this screen
+      <input name="note">
+    </label>
+    <label>สีหน้าจอนี้ · Accent for this screen
+      <input name="accent" type="color">
+    </label>
+    <div class="settings-actions">
+      <button type="button" id="settings-reset">คืนค่าเริ่มต้น · Reset screen</button>
+      <button type="submit" value="save">บันทึก · Save</button>
+    </div>
+    <details class="keys">
+      <summary>คีย์ลัด · Shortcuts</summary>
+      <ul id="key-list"></ul>
+    </details>
+  </form>
+</dialog>
+</body>
+</html>

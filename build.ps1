@@ -1,0 +1,52 @@
+# Builds dist\PictogramScreen.exe with the C# compiler that ships with Windows (.NET Framework 4.8).
+# No SDK install needed. Downloads the WebView2 SDK and the IBM Plex Sans Thai font on first run.
+$ErrorActionPreference = 'Stop'
+Set-Location $PSScriptRoot
+
+$csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+$webview2Version = '1.0.2903.40'
+$pkg = "build\packages\webview2"
+$obj = "build\obj"
+
+New-Item -ItemType Directory -Force $obj, dist, app\web\fonts | Out-Null
+
+if (-not (Test-Path "$pkg\lib\net462\Microsoft.Web.WebView2.Core.dll")) {
+    Write-Host "Downloading WebView2 SDK $webview2Version..."
+    Invoke-WebRequest "https://www.nuget.org/api/v2/package/Microsoft.Web.WebView2/$webview2Version" -OutFile build\packages\webview2.zip
+    Expand-Archive build\packages\webview2.zip $pkg -Force
+}
+
+foreach ($w in 'Regular', 'Medium', 'SemiBold', 'Bold') {
+    $font = "app\web\fonts\IBMPlexSansThai-$w.ttf"
+    if (-not (Test-Path $font)) {
+        Write-Host "Downloading $font..."
+        Invoke-WebRequest "https://github.com/google/fonts/raw/main/ofl/ibmplexsansthai/IBMPlexSansThai-$w.ttf" -OutFile $font
+    }
+}
+
+& "$PSScriptRoot\app\make-icon.ps1" -Out "$obj\app.ico"
+
+$lib = "$pkg\lib\net462"
+$resources = @(
+    "/resource:$obj\app.ico,app.ico"
+    "/resource:$lib\Microsoft.Web.WebView2.Core.dll,bin/Microsoft.Web.WebView2.Core.dll"
+    "/resource:$lib\Microsoft.Web.WebView2.WinForms.dll,bin/Microsoft.Web.WebView2.WinForms.dll"
+    "/resource:$pkg\runtimes\win-x64\native\WebView2Loader.dll,bin/WebView2Loader.dll"
+    # The page reuses the web version's styles and screen data.
+    "/resource:src\styles.css,web/styles.css"
+    "/resource:src\screens.js,web/screens.js"
+)
+Get-ChildItem app\web -Recurse -File | ForEach-Object {
+    $rel = $_.FullName.Substring((Resolve-Path app\web).Path.Length + 1).Replace('\', '/')
+    $resources += "/resource:$($_.FullName),web/$rel"
+}
+
+& $csc /nologo /target:winexe /platform:x64 /optimize+ `
+    /out:dist\PictogramScreen.exe `
+    /win32icon:$obj\app.ico /win32manifest:app\app.manifest `
+    /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Web.Extensions.dll `
+    /r:$lib\Microsoft.Web.WebView2.Core.dll /r:$lib\Microsoft.Web.WebView2.WinForms.dll `
+    @resources (Get-ChildItem app\src\*.cs | ForEach-Object FullName)
+if ($LASTEXITCODE -ne 0) { throw "Build failed" }
+
+Get-Item dist\PictogramScreen.exe | Select-Object FullName, @{ n = 'SizeKB'; e = { [int]($_.Length / 1KB) } }
