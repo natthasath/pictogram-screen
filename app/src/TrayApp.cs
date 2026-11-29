@@ -20,6 +20,8 @@ namespace PictogramScreen
 
         static readonly Color DarkBg = Color.FromArgb(0x0F, 0x14, 0x19);
         static readonly Color LightBg = Color.FromArgb(0xF6, 0xF7, 0xF8);
+        static readonly Color DotDarkBg = Color.FromArgb(0x00, 0x00, 0x00);
+        static readonly Color DotLightBg = Color.FromArgb(0xF2, 0xF2, 0xF2);
 
         readonly List<ScreenDef> screens;
         AppSettings settings;
@@ -150,6 +152,21 @@ namespace PictogramScreen
             }
 
             menu.Items.Add(new ToolStripSeparator());
+            var designItem = new ToolStripMenuItem("ดีไซน์ · Design");
+            foreach (var d in new[] { new[] { "pictogram", "Pictogram" }, new[] { "dotmatrix", "Dot Matrix" } })
+            {
+                var id = d[0];
+                var option = new ToolStripMenuItem(d[1]) { Checked = (settings.DotMatrix ? "dotmatrix" : "pictogram") == id };
+                option.Click += delegate
+                {
+                    settings.Design = id;
+                    settings.Save();
+                    BuildMenu();
+                };
+                designItem.DropDownItems.Add(option);
+            }
+            menu.Items.Add(designItem);
+
             var settingsItem = new ToolStripMenuItem("ตั้งค่า… · Settings…");
             settingsItem.Font = new Font(menu.Font, FontStyle.Bold);
             settingsItem.Click += delegate { OpenSettings(); };
@@ -195,7 +212,7 @@ namespace PictogramScreen
             hotkeys.UnregisterAll(); // so the dialog can capture the key combinations
             try
             {
-                using (var dlg = new SettingsForm(screens, settings, unavailable))
+                using (var dlg = new SettingsForm(screens, settings, unavailable, Env()))
                 {
                     dlg.Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
                     if (dlg.ShowDialog() == DialogResult.OK)
@@ -216,20 +233,47 @@ namespace PictogramScreen
 
         // Lock screen overlays
 
-        async void ShowScreen(ScreenDef s)
+        // Created once and shared by the overlays and the preview in Settings.
+        Task<CoreWebView2Environment> Env()
         {
-            if (settingsOpen) return;
-            activeId = s.Id;
-
             if (envTask == null)
             {
                 var profile = Path.Combine(Program.LocalDir, "WebView2");
                 envTask = CoreWebView2Environment.CreateAsync(null, profile);
             }
+            return envTask;
+        }
+
+        // Message for web/overlay.js. A null accent means the design's default.
+        public static string Payload(string id, string name, string role, bool light, bool dotMatrix, string note, string accent)
+        {
+            return new JavaScriptSerializer().Serialize(new Dictionary<string, object>
+            {
+                { "type", "show" },
+                { "id", id },
+                { "name", name },
+                { "role", role },
+                { "theme", light ? "light" : "dark" },
+                { "design", dotMatrix ? "dotmatrix" : "pictogram" },
+                { "note", note },
+                { "accent", accent },
+            });
+        }
+
+        public static Color Background(bool light, bool dotMatrix)
+        {
+            return dotMatrix ? (light ? DotLightBg : DotDarkBg) : (light ? LightBg : DarkBg);
+        }
+
+        async void ShowScreen(ScreenDef s)
+        {
+            if (settingsOpen) return;
+            activeId = s.Id;
+
             CoreWebView2Environment env;
             try
             {
-                env = await envTask;
+                env = await Env();
             }
             catch (Exception ex)
             {
@@ -243,17 +287,9 @@ namespace PictogramScreen
 
             EnsureOverlays(env);
             var light = settings.Theme == "light";
-            var payload = new JavaScriptSerializer().Serialize(new Dictionary<string, object>
-            {
-                { "type", "show" },
-                { "id", s.Id },
-                { "name", settings.Name },
-                { "role", settings.Role },
-                { "theme", light ? "light" : "dark" },
-                { "note", settings.NoteFor(s) },
-                { "accent", settings.AccentFor(s) },
-            });
-            foreach (var o in overlays) o.ShowScreen(payload, light ? LightBg : DarkBg);
+            var payload = Payload(s.Id, settings.Name, settings.Role, light, settings.DotMatrix, settings.NoteFor(s), settings.AccentOverrideFor(s));
+            var bg = Background(light, settings.DotMatrix);
+            foreach (var o in overlays) o.ShowScreen(payload, bg);
 
             var primary = overlays.FirstOrDefault(o => o.Bounds == Screen.PrimaryScreen.Bounds) ?? overlays[0];
             primary.FocusPage(true);

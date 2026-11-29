@@ -6,14 +6,15 @@
 <title>Lock Screen Pictograms</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Doto:wght@700;900&amp;family=IBM+Plex+Sans+Thai:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
 <link rel="stylesheet" href="src/styles.css">
 <script src="src/screens.js" defer></script>
+<script src="src/dotmatrix.js" defer></script>
 <script src="src/app.js" defer></script>
 </head>
 <body>
 <main class="stage" id="stage">
-  <div class="screen" id="screen">
+  <div class="screen pg">
     <header class="top">
       <div class="who">
         <div class="who-name" id="name"></div>
@@ -37,6 +38,33 @@
       <span>หน้าจอนี้ถูกล็อก · This workstation is locked</span>
     </footer>
   </div>
+
+  <div class="screen dm">
+    <header class="dm-top">
+      <div class="dm-index"><span class="dm-led" aria-hidden="true"></span><span id="dm-index"></span></div>
+      <div class="dm-right">
+        <span class="dm-who" id="dm-who"></span>
+        <span id="dm-date"></span>
+      </div>
+    </header>
+
+    <section class="dm-status">
+      <svg class="dm-icon" id="dm-icon" viewBox="0 0 504 504" role="img"></svg>
+      <div class="dm-text">
+        <h1 class="dm-en" id="dm-en"></h1>
+        <p class="dm-th" id="dm-th"></p>
+        <p class="dm-note" id="dm-note"></p>
+      </div>
+    </section>
+
+    <footer class="dm-bottom">
+      <div class="dm-time" id="dm-time"></div>
+      <div class="dm-away">
+        <span class="dm-away-label">AWAY FOR</span>
+        <span class="dm-elapsed" id="dm-elapsed"></span>
+      </div>
+    </footer>
+  </div>
 </main>
 
 <dialog class="settings" id="settings">
@@ -48,6 +76,19 @@
     <label>ตำแหน่ง · หน่วยงาน · Role
       <input name="role" placeholder="[ตำแหน่ง · หน่วยงาน]">
     </label>
+    <fieldset class="designs">
+      <legend>ดีไซน์ · Design</legend>
+      <label class="design-card">
+        <input type="radio" name="design" value="pictogram">
+        <span class="design-thumb" data-design="pictogram" aria-hidden="true"></span>
+        <span>Pictogram</span>
+      </label>
+      <label class="design-card">
+        <input type="radio" name="design" value="dotmatrix">
+        <span class="design-thumb" data-design="dotmatrix" aria-hidden="true"></span>
+        <span>Dot Matrix</span>
+      </label>
+    </fieldset>
     <label>ธีม · Theme
       <select name="theme">
         <option value="dark">Dark</option>

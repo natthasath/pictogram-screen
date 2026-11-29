@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows.Forms;
+using Microsoft.Web.WebView2.Core;
 
 namespace PictogramScreen
 {
@@ -16,13 +18,15 @@ namespace PictogramScreen
         readonly TextBox nameBox = new TextBox();
         readonly TextBox roleBox = new TextBox();
         readonly ComboBox themeBox = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
+        readonly ComboBox designBox = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
         readonly CheckBox lockBox = new CheckBox { AutoSize = true, Text = "ล็อก Windows เมื่อปิดหน้าจอพัก (ต้องใส่รหัสผ่านเพื่อกลับเข้าใช้งาน) · Lock Windows on dismiss" };
         readonly CheckBox startBox = new CheckBox { AutoSize = true, Text = "เริ่มพร้อม Windows · Start with Windows" };
         readonly DataGridView grid = new DataGridView();
+        readonly PreviewView preview = new PreviewView { Size = new Size(352, 198) };
 
         public AppSettings Result { get; private set; }
 
-        public SettingsForm(List<ScreenDef> screens, AppSettings current, HashSet<string> unavailable)
+        public SettingsForm(List<ScreenDef> screens, AppSettings current, HashSet<string> unavailable, Task<CoreWebView2Environment> env)
         {
             this.screens = screens;
             this.unavailable = new HashSet<string>(unavailable);
@@ -30,27 +34,38 @@ namespace PictogramScreen
             Font = new Font("Leelawadee UI", 10f);
             AutoScaleMode = AutoScaleMode.Dpi;
             StartPosition = FormStartPosition.CenterScreen;
-            ClientSize = new Size(980, 760);
-            MinimumSize = new Size(760, 560);
+            ClientSize = new Size(1100, 780);
+            MinimumSize = new Size(900, 600);
             TopMost = true;
 
-            var layout = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(16), ColumnCount = 2 };
+            var layout = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(16), ColumnCount = 3 };
             layout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            layout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
 
             nameBox.Dock = roleBox.Dock = DockStyle.Fill;
             nameBox.Text = current.Name;
             roleBox.Text = current.Role;
             themeBox.Items.AddRange(new object[] { "dark", "light" });
             themeBox.SelectedItem = current.Theme == "light" ? "light" : "dark";
+            designBox.Items.AddRange(new object[] { "Pictogram", "Dot Matrix" }); // index 0 = pictogram, 1 = dotmatrix
+            designBox.SelectedIndex = current.DotMatrix ? 1 : 0;
             lockBox.Checked = current.LockOnDismiss;
             startBox.Checked = AppSettings.StartWithWindows;
 
             AddRow(layout, "ชื่อ-นามสกุล · Name", nameBox);
             AddRow(layout, "ตำแหน่ง · หน่วยงาน · Role", roleBox);
+            AddRow(layout, "ดีไซน์ · Design", designBox);
             AddRow(layout, "ธีม · Theme", themeBox);
             AddRow(layout, "", lockBox);
             AddRow(layout, "", startBox);
+
+            // Live preview of the selected screen with the settings in this window, beside the rows above.
+            var previewBox = new TableLayoutPanel { AutoSize = true, ColumnCount = 1, Margin = new Padding(24, 0, 0, 0) };
+            previewBox.Controls.Add(new Label { Text = "ตัวอย่าง · Preview", AutoSize = true, ForeColor = SystemColors.GrayText, Margin = new Padding(0, 0, 0, 4) });
+            previewBox.Controls.Add(preview);
+            layout.Controls.Add(previewBox, 2, 0);
+            layout.SetRowSpan(previewBox, layout.RowCount);
 
             var hint = new Label
             {
@@ -62,12 +77,12 @@ namespace PictogramScreen
                      + "ช่องสีแดง = ถูกโปรแกรมอื่นใช้อยู่ ให้เปลี่ยนเป็นปุ่มอื่น · Red = taken by another program, pick another.",
             };
             layout.Controls.Add(hint, 0, layout.RowCount);
-            layout.SetColumnSpan(hint, 2);
+            layout.SetColumnSpan(hint, 3);
             layout.RowCount++;
 
             SetupGrid(current);
             layout.Controls.Add(grid, 0, layout.RowCount);
-            layout.SetColumnSpan(grid, 2);
+            layout.SetColumnSpan(grid, 3);
             layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             layout.RowCount++;
 
@@ -79,12 +94,38 @@ namespace PictogramScreen
             reset.Click += delegate { FillGrid(new AppSettings()); };
             buttons.Controls.AddRange(new Control[] { ok, cancel, reset });
             layout.Controls.Add(buttons, 0, layout.RowCount);
-            layout.SetColumnSpan(buttons, 2);
+            layout.SetColumnSpan(buttons, 3);
             layout.RowCount++;
 
             Controls.Add(layout);
             AcceptButton = ok;
             CancelButton = cancel;
+
+            designBox.SelectedIndexChanged += delegate { UpdatePreview(); };
+            themeBox.SelectedIndexChanged += delegate { UpdatePreview(); };
+            nameBox.TextChanged += delegate { UpdatePreview(); };
+            roleBox.TextChanged += delegate { UpdatePreview(); };
+            grid.CurrentCellChanged += delegate { UpdatePreview(); };
+            grid.CellValueChanged += delegate { UpdatePreview(); };
+            preview.Init(env);
+            UpdatePreview();
+        }
+
+        // Shows the screen of the selected grid row, as it would look with the values in this window.
+        void UpdatePreview()
+        {
+            if (grid.Rows.Count == 0) return;
+            int i = grid.CurrentCell != null ? grid.CurrentCell.RowIndex : 0;
+            var s = screens[i];
+            var row = grid.Rows[i];
+            var accent = (string)row.Cells[ColAccent].Value;
+            bool light = (string)themeBox.SelectedItem == "light";
+            bool dotMatrix = designBox.SelectedIndex == 1;
+            preview.ShowScreen(
+                TrayApp.Payload(s.Id, nameBox.Text.Trim(), roleBox.Text.Trim(), light, dotMatrix,
+                    (string)row.Cells[ColNote].Value ?? "",
+                    string.Equals(accent, s.Accent, StringComparison.OrdinalIgnoreCase) ? null : accent),
+                TrayApp.Background(light, dotMatrix));
         }
 
         static void AddRow(TableLayoutPanel layout, string label, Control control)
@@ -196,6 +237,7 @@ namespace PictogramScreen
                 Name = nameBox.Text.Trim(),
                 Role = roleBox.Text.Trim(),
                 Theme = (string)themeBox.SelectedItem,
+                Design = designBox.SelectedIndex == 1 ? "dotmatrix" : "pictogram",
                 LockOnDismiss = lockBox.Checked,
             };
 

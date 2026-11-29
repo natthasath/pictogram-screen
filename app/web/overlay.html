@@ -6,11 +6,12 @@
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="styles.css">
 <script src="screens.js" defer></script>
+<script src="dotmatrix.js" defer></script>
 <script src="overlay.js" defer></script>
 </head>
 <body>
 <main class="stage">
-  <div class="screen" id="screen">
+  <div class="screen pg">
     <header class="top">
       <div class="who">
         <div class="who-name" id="name"></div>
@@ -32,6 +33,33 @@
     <footer class="locked">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>
       <span>หน้าจอนี้ถูกล็อก · This workstation is locked</span>
+    </footer>
+  </div>
+
+  <div class="screen dm">
+    <header class="dm-top">
+      <div class="dm-index"><span class="dm-led" aria-hidden="true"></span><span id="dm-index"></span></div>
+      <div class="dm-right">
+        <span class="dm-who" id="dm-who"></span>
+        <span id="dm-date"></span>
+      </div>
+    </header>
+
+    <section class="dm-status">
+      <svg class="dm-icon" id="dm-icon" viewBox="0 0 504 504" role="img"></svg>
+      <div class="dm-text">
+        <h1 class="dm-en" id="dm-en"></h1>
+        <p class="dm-th" id="dm-th"></p>
+        <p class="dm-note" id="dm-note"></p>
+      </div>
+    </section>
+
+    <footer class="dm-bottom">
+      <div class="dm-time" id="dm-time"></div>
+      <div class="dm-away">
+        <span class="dm-away-label">AWAY FOR</span>
+        <span class="dm-elapsed" id="dm-elapsed"></span>
+      </div>
     </footer>
   </div>
 </main>

@@ -9,7 +9,7 @@ namespace PictogramScreen
     // Borderless, topmost window covering one monitor, showing web/overlay.html.
     class OverlayForm : Form
     {
-        const string Host = "pictogram.local";
+        public const string Host = "pictogram.local";
 
         readonly WebView2 web;
         bool ready;

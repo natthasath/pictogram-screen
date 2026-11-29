@@ -16,6 +16,11 @@ if (-not (Test-Path "$pkg\lib\net462\Microsoft.Web.WebView2.Core.dll")) {
     Expand-Archive build\packages\webview2.zip $pkg -Force
 }
 
+if (-not (Test-Path app\web\fonts\Doto.ttf)) {
+    Write-Host "Downloading app\web\fonts\Doto.ttf..."
+    Invoke-WebRequest "https://github.com/google/fonts/raw/main/ofl/doto/Doto%5BROND,wght%5D.ttf" -OutFile app\web\fonts\Doto.ttf
+}
+
 foreach ($w in 'Regular', 'Medium', 'SemiBold', 'Bold') {
     $font = "app\web\fonts\IBMPlexSansThai-$w.ttf"
     if (-not (Test-Path $font)) {
@@ -35,6 +40,7 @@ $resources = @(
     # The page reuses the web version's styles and screen data.
     "/resource:src\styles.css,web/styles.css"
     "/resource:src\screens.js,web/screens.js"
+    "/resource:src\dotmatrix.js,web/dotmatrix.js"
 )
 Get-ChildItem app\web -Recurse -File | ForEach-Object {
     $rel = $_.FullName.Substring((Resolve-Path app\web).Path.Length + 1).Replace('\', '/')

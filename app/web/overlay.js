@@ -13,8 +13,10 @@ let origin = null;
 function render(msg) {
   const screen = SCREENS.find((s) => s.id === msg.id) ?? SCREENS[0];
   const root = document.documentElement;
+  const dotMatrix = msg.design === 'dotmatrix';
   root.dataset.theme = msg.theme;
-  root.style.setProperty('--accent', msg.accent || screen.accent);
+  root.dataset.design = dotMatrix ? 'dotmatrix' : 'pictogram';
+  root.style.setProperty('--accent', msg.accent || (dotMatrix ? DOT_ACCENT : screen.accent));
 
   $('name').textContent = msg.name;
   $('role').textContent = msg.role;
@@ -24,16 +26,18 @@ function render(msg) {
   $('title-th').textContent = screen.th;
   $('title-en').textContent = screen.en;
   $('note').textContent = msg.note ?? screen.note;
+  renderDotMatrix(screen, msg.note ?? screen.note, [msg.name, msg.role].filter(Boolean).join(' · '));
 }
 
 function tick() {
   const d = new Date();
   $('time').textContent = d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
   $('date').textContent = d.toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  tickDotMatrix(d, shownAt);
 }
 
 function fit() {
-  $('screen').style.setProperty('--scale', Math.min(innerWidth / 1920, innerHeight / 1080));
+  document.documentElement.style.setProperty('--scale', Math.min(innerWidth / 1920, innerHeight / 1080));
 }
 
 function dismiss() {
@@ -44,8 +48,8 @@ function dismiss() {
 host.addEventListener('message', (e) => {
   if (e.data.type !== 'show') return;
   render(e.data);
-  tick();
   shownAt = Date.now();
+  tick();
   origin = null;
 });
 
@@ -68,5 +72,5 @@ addEventListener('resize', fit);
 
 fit();
 tick();
-setInterval(tick, 10000);
+setInterval(tick, 1000);
 host.postMessage('ready');

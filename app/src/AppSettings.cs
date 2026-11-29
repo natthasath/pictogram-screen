@@ -20,6 +20,7 @@ namespace PictogramScreen
         public string Name { get; set; }
         public string Role { get; set; }
         public string Theme { get; set; }
+        public string Design { get; set; } // "pictogram" or "dotmatrix"
         public bool LockOnDismiss { get; set; }
         public Dictionary<string, ScreenPref> Screens { get; set; }
 
@@ -28,6 +29,7 @@ namespace PictogramScreen
             Name = "[ชื่อ-นามสกุล]";
             Role = "[ตำแหน่ง · หน่วยงาน]";
             Theme = "dark";
+            Design = "pictogram";
             LockOnDismiss = true;
             Screens = new Dictionary<string, ScreenPref>();
         }
@@ -79,6 +81,15 @@ namespace PictogramScreen
             var p = Pref(s);
             return p != null && p.Accent != null ? p.Accent : s.Accent;
         }
+
+        // null = no override; the page then uses the design's default accent.
+        public string AccentOverrideFor(ScreenDef s)
+        {
+            var p = Pref(s);
+            return p != null ? p.Accent : null;
+        }
+
+        public bool DotMatrix { get { return Design == "dotmatrix"; } }
 
         // Start with Windows (per-user Run key)
 

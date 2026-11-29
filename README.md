@@ -9,6 +9,7 @@ A full-screen status board to leave on your monitor when you step away. It shows
 
 - **Two forms**: a Windows 11 tray app (`dist\PictogramScreen.exe`) and a plain web page (`index.html`)
 - **16 status screens**: in a meeting, lunch, out of office, server room and more, each with its own pictogram and accent color
+- **Two designs**: `Pictogram` (default), or `Dot Matrix`, an LED-style board with a 21×21 dot icon, a large clock and an "away for" timer
 - **Global hotkeys**: the tray app listens from any program and covers every monitor
 - **Screen-saver behavior**: any key, click or mouse move dismisses the screen, then Windows locks (optional)
 - **Customizable**: name, role, dark or light theme, plus the hotkey, note and accent color for each screen
@@ -61,6 +62,7 @@ Each screen has a default hotkey, **Ctrl+Alt+Shift** + the key below. The note i
 | `app/src/*.cs` | Windows app: tray icon, global hotkeys, overlay windows and the Settings window |
 | `app/web/` | Page the Windows app displays (reuses `src/styles.css` and `src/screens.js`) |
 | `src/screens.js` | Data for each screen: hotkey, Thai and English titles, note, accent color and SVG pictogram |
+| `src/dotmatrix.js` | Dot Matrix design: the 21×21 dot icon of each screen and its rendering |
 | `src/app.js` | Web page: rendering, clock, hotkeys and settings |
 | `src/styles.css` | 1920×1080 layout, scaled to fit any display |
 | `build.ps1` | Builds `dist\PictogramScreen.exe` |
@@ -94,17 +96,18 @@ Double-click the tray icon to open **Settings**:
 | Setting | Description |
 | --- | --- |
 | Name / Role | Shown at the top left of every screen |
+| Design | `Pictogram` (default) or `Dot Matrix`. The preview beside it shows the selected screen with your settings. Also in the tray menu under **Design** |
 | Theme | `dark` or `light` |
 | Lock Windows on dismiss | Lock Windows after the screen is dismissed (on by default) |
 | Start with Windows | Launch the app when you sign in |
 | Hotkey | Select the cell and press the new combination. It must include Ctrl or Alt. Press Delete to clear it |
-| Note / Accent | Pill text and color for each screen. Double-click the color cell to pick a color |
+| Note / Accent | Pill text and color for each screen. Double-click the color cell to pick a color. Dot Matrix uses red unless you change a screen's accent |
 
 - Settings are saved in `%APPDATA%\PictogramScreen\settings.json`
 - If another program already uses a default hotkey, the app moves that screen to a free key (Ctrl+Alt+Shift+1–9, 0, then F1–F12). It saves the new key and tells you which one it picked
 - In Settings, a hotkey that is taken by another program shows in red
 
-In the web page, **Ctrl+Alt+Shift+Q** opens settings for name, role, theme, and the note and accent of the screen currently showing. These are saved in the browser.
+In the web page, **Ctrl+Alt+Shift+Q** opens settings for name, role, design (each option shows a preview of the current screen), theme, and the note and accent of the screen currently showing. These are saved in the browser.
 
 ### 🏆 Usage
 
@@ -138,5 +141,6 @@ Press **Ctrl+Alt+Shift** plus a screen's key (see [Lock Screens](#️-lock-scree
 
 ### 🙏 Credits
 
+- [Doto](https://github.com/google/fonts/tree/main/ofl/doto), licensed under the SIL Open Font License (`app/web/fonts/Doto-OFL.txt`)
 - [IBM Plex Sans Thai](https://github.com/google/fonts/tree/main/ofl/ibmplexsansthai), licensed under the SIL Open Font License (`app/web/fonts/OFL.txt`)
 - [Microsoft Edge WebView2](https://developer.microsoft.com/microsoft-edge/webview2/), which renders the lock screen
