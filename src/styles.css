@@ -39,22 +39,24 @@ html, body {
   overflow: hidden;
 }
 
-/* The screen is laid out at 1920x1080 and scaled to fit the display. */
+/* The screen is laid out at 1920x1080 and scaled to fit the display, centered from its middle
+   so it stays in view when the window is smaller than 1920x1080. */
 .stage {
   position: fixed;
   inset: 0;
-  display: grid;
-  place-items: center;
+  overflow: hidden;
 }
 
 .screen {
+  position: absolute;
+  top: 50%;
+  left: 50%;
   width: 1920px;
   height: 1080px;
-  flex: none;
   padding: 72px 96px 64px;
   display: flex;
   flex-direction: column;
-  transform: scale(var(--scale, 1));
+  transform: translate(-50%, -50%) scale(var(--scale, 1));
   cursor: none;
 }
 
