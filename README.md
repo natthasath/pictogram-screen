@@ -5,6 +5,8 @@ A full-screen status board to leave on your monitor when you step away. It shows
 ![platform](https://img.shields.io/badge/platform-windows%2011-0078D4)
 ![.NET Framework](https://img.shields.io/badge/.NET%20Framework-4.8-512BD4)
 
+![overview](images/overview.png)
+
 ### ✨ Features
 
 - **Two forms**: a Windows 11 tray app (`dist\PictogramScreen.exe`) and a plain web page (`index.html`)
