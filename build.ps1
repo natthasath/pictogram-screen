@@ -21,6 +21,11 @@ if (-not (Test-Path app\web\fonts\Doto.ttf)) {
     Invoke-WebRequest "https://github.com/google/fonts/raw/main/ofl/doto/Doto%5BROND,wght%5D.ttf" -OutFile app\web\fonts\Doto.ttf
 }
 
+if (-not (Test-Path app\web\fonts\Geist.ttf)) {
+    Write-Host "Downloading app\web\fonts\Geist.ttf..."
+    Invoke-WebRequest "https://github.com/google/fonts/raw/main/ofl/geist/Geist%5Bwght%5D.ttf" -OutFile app\web\fonts\Geist.ttf
+}
+
 foreach ($w in 'Regular', 'Medium', 'SemiBold', 'Bold') {
     $font = "app\web\fonts\IBMPlexSansThai-$w.ttf"
     if (-not (Test-Path $font)) {

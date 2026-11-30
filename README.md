@@ -61,8 +61,8 @@ Each screen has a default hotkey, **Ctrl+Alt+Shift** + the key below. The note i
 
 | Path | Purpose |
 | --- | --- |
-| `app/src/*.cs` | Windows app: tray icon, global hotkeys, overlay windows and the Settings window |
-| `app/web/` | Page the Windows app displays (reuses `src/styles.css` and `src/screens.js`) |
+| `app/src/*.cs` | Windows app: tray icon, global hotkeys, overlay windows, the tray flyout and notifications, and the Settings window |
+| `app/web/` | Pages the Windows app displays: the lock screen (`overlay.*`, reusing `src/styles.css` and `src/screens.js`), the Settings window (`settings.*`), the tray flyout (`flyout.*`) and notifications (`toast.*`). `ui.css` holds the shared colors and controls |
 | `src/screens.js` | Data for each screen: hotkey, Thai and English titles, note, accent color and SVG pictogram |
 | `src/dotmatrix.js` | Dot Matrix design: the 21×21 dot icon of each screen and its rendering |
 | `src/app.js` | Web page: rendering, clock, hotkeys and settings |
@@ -83,7 +83,7 @@ Run the prebuilt app:
 .\dist\PictogramScreen.exe
 ```
 
-Or build it from source. On the first run, the script downloads the WebView2 SDK and the IBM Plex Sans Thai font:
+Or build it from source. On the first run, the script downloads the WebView2 SDK and any missing fonts (IBM Plex Sans Thai, Doto, Geist):
 
 ```powershell
 .\build.ps1
@@ -93,21 +93,21 @@ For the web version, open `index.html` in a browser. No build or server is neede
 
 ### ⚙️ Configuration
 
-Double-click the tray icon to open **Settings**:
+Click the tray icon, then **Settings** at the bottom of the flyout. Settings has three sections in the sidebar (General, Appearance, Screens), a live preview on the right, and Save / Cancel at the bottom. It follows the Windows light or dark mode:
 
 | Setting | Description |
 | --- | --- |
 | Name / Role | Shown at the top left of every screen. **Reset name & role** puts back the placeholders (also in the web settings) |
-| Design | `Pictogram` (default) or `Dot Matrix`. The preview beside it shows the selected screen with your settings. **Save image** under the preview saves it as a PNG at this monitor's real size, or at 1920×1080, 2560×1440 or 3840×2160. Also in the tray menu under **Design** |
+| Design | `Pictogram` (default) or `Dot Matrix`. The preview shows the selected screen with your settings. **Save image** under the preview saves it as a PNG at this monitor's real size, or at 1920×1080, 2560×1440 or 3840×2160. Also in the tray flyout |
 | Theme | `dark` or `light` |
 | Lock Windows on dismiss | Lock Windows after the screen is dismissed (on by default) |
 | Start with Windows | Launch the app when you sign in |
-| Hotkey | Select the cell and press the new combination. It must include Ctrl or Alt. Press Delete to clear it |
-| Note / Accent | Pill text and color for each screen. Double-click the color cell to pick a color. Dot Matrix uses red unless you change a screen's accent |
+| Hotkey | Click a screen's hotkey and press the new combination. It must include Ctrl or Alt. Press Delete to clear it, Esc to stop |
+| Note / Accent | Pill text and color for each screen. Click the color dot to pick a color. Dot Matrix uses red unless you change a screen's accent |
 
 - Settings are saved in `%APPDATA%\PictogramScreen\settings.json`
 - If another program already uses a default hotkey, the app moves that screen to a free key (Ctrl+Alt+Shift+1–9, 0, then F1–F12). It saves the new key and tells you which one it picked
-- In Settings, a hotkey that is taken by another program shows in red
+- In Settings, a hotkey that is taken by another program, or used by two screens, shows in red
 
 In the web page, **Ctrl+Alt+Shift+Q** opens settings for name, role, design (each option shows a preview of the current screen), theme, and the note and accent of the screen currently showing. These are saved in the browser.
 
@@ -122,12 +122,13 @@ Press **Ctrl+Alt+Shift** plus a screen's key (see [Lock Screens](#️-lock-scree
 
 **Windows app**
 
-- Press a hotkey to cover every monitor with that screen. The tray menu always lists the hotkeys currently in use
+- Press a hotkey to cover every monitor with that screen. Point at a screen in the tray flyout to see its current hotkey
 - Press any key, click, or move the mouse to dismiss it, like a screen saver
-- Right-click the tray icon to show any screen, open **Settings**, turn on **Start with Windows**, or exit
+- Click the tray icon (left or right button) to open the flyout, styled like the Windows 11 Quick Settings: click a screen to show it, switch Design and Theme, turn **Lock on dismiss** and **Start with Windows** on or off, open **Settings**, or exit (power button). Click elsewhere or press Esc to close it
+- The app's notifications (running in the background, hotkeys taken) pop up above the tray in the same style and close by themselves; pointing at one keeps it open. They do not go to the Windows Notification Center
 
 > [!WARNING]
-> By default, dismissing the screen locks Windows, so you need your password to get back in. You can turn this off in the tray menu.
+> By default, dismissing the screen locks Windows, so you need your password to get back in. You can turn this off in the tray flyout.
 
 **Web page**
 
@@ -138,11 +139,13 @@ Press **Ctrl+Alt+Shift** plus a screen's key (see [Lock Screens](#️-lock-scree
 
 | Problem | Fix |
 | --- | --- |
-| "Some hotkeys are taken" notification | Another program uses that combination. The app already switched to a free key; see the tray menu, or pick another key in Settings |
+| "Some hotkeys are taken" notification | Another program uses that combination. The app already switched to a free key; point at the screen in the tray flyout to see it, or click **Open Settings** in the notification to pick another key |
 | Screen disappears after a few minutes | The screen has no time limit, but Windows still turns off the display or sleeps on its normal schedule. Change **Settings › System › Power** |
 
 ### 🙏 Credits
 
 - [Doto](https://github.com/google/fonts/tree/main/ofl/doto), licensed under the SIL Open Font License (`app/web/fonts/Doto-OFL.txt`)
+- [Geist](https://github.com/google/fonts/tree/main/ofl/geist), licensed under the SIL Open Font License (`app/web/fonts/Geist-OFL.txt`)
+- [Lucide](https://lucide.dev) icons in the Settings window, tray flyout and notifications, licensed under the ISC License
 - [IBM Plex Sans Thai](https://github.com/google/fonts/tree/main/ofl/ibmplexsansthai), licensed under the SIL Open Font License (`app/web/fonts/OFL.txt`)
 - [Microsoft Edge WebView2](https://developer.microsoft.com/microsoft-edge/webview2/), which renders the lock screen

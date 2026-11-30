@@ -1,0 +1,298 @@
+/* Settings window of PictogramScreen.exe. Tokens and controls are in ui.css. */
+
+/* Page */
+
+.settings-page { display: flex; height: 100%; }
+
+.settings-sidebar {
+  flex: 0 0 232px;
+  display: flex;
+  flex-direction: column;
+  padding: 30px 18px 20px;
+  background: var(--sidebar);
+  border-right: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
+}
+
+.settings-sidebar > header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 28px;
+  padding-inline: 12px;
+}
+
+.settings-sidebar h1 {
+  font-size: 22px;
+  font-weight: 550;
+  letter-spacing: -0.5px;
+  line-height: 1.2;
+}
+
+.settings-sidebar h1 span {
+  display: block;
+  font-size: 12px;
+  font-weight: 450;
+  letter-spacing: 0;
+  color: var(--muted-foreground);
+}
+
+.settings-sidebar nav { display: flex; flex-direction: column; gap: 4px; }
+
+.settings-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 10px 12px;
+  border-radius: var(--radius-full);
+  color: var(--muted-foreground);
+  font-size: 14px;
+  font-weight: 450;
+  text-decoration: none;
+  transition: background 0.12s, color 0.12s;
+}
+
+.settings-nav-item:hover { background: var(--hover); color: var(--foreground); }
+
+.settings-nav-item[aria-current="location"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 550;
+}
+
+.sidebar-foot {
+  margin-top: auto;
+  padding-inline: 12px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+
+.settings-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+.settings-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+}
+
+.settings-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 40px;
+  align-items: start;
+  max-width: 1184px;
+  padding: 40px clamp(24px, 4vw, 56px) 56px;
+}
+
+.settings-category { scroll-margin-top: 40px; }
+
+.settings-category > h2,
+.settings-subheading > h2 {
+  font-size: 24px;
+  font-weight: 550;
+  letter-spacing: -0.65px;
+  line-height: 1.4;
+  margin-bottom: 24px;
+}
+
+.settings-category + .settings-category {
+  margin-top: 48px;
+  padding-top: 40px;
+  border-top: 1px solid var(--border);
+}
+
+.settings-subheading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+}
+
+/* Fields */
+
+.field { display: grid; gap: 8px; min-width: 0; }
+.field-label { font-size: var(--text-control); font-weight: 500; }
+.field-hint { font-size: 13px; line-height: 1.6; color: var(--muted-foreground); }
+
+.field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+.input {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--control-height);
+  padding: 8px 16px;
+  border: 1px solid var(--input);
+  border-radius: var(--input-radius);
+  background: var(--input-background);
+  color: var(--foreground);
+  font-size: var(--text-control);
+  transition: border-color 0.16s, box-shadow 0.16s;
+}
+
+.input::placeholder { color: var(--muted-foreground); }
+.input:hover:not(:disabled) { border-color: var(--input-hover); }
+.input:focus-visible { outline: none; border-color: var(--focus-border); box-shadow: var(--focus-halo); }
+
+.select-wrap { position: relative; display: block; }
+.select-wrap select { appearance: none; padding-right: 40px; cursor: pointer; }
+.select-wrap .icon { position: absolute; right: 14px; top: 50%; translate: 0 -50%; color: var(--muted-foreground); pointer-events: none; }
+
+.setting-list { display: grid; margin-top: 8px; }
+
+.setting-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  padding: 16px 0;
+}
+
+.setting-row + .setting-row { border-top: 1px solid var(--border); }
+.setting-title { font-size: 15px; font-weight: 500; }
+
+.reset-who { margin-top: 12px; margin-left: -14px; }
+
+/* Screens */
+
+.section-hint { display: flex; gap: 10px; margin: -8px 0 16px; }
+.section-hint .icon { width: 16px; height: 16px; margin-top: 4px; }
+
+.screen-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+
+.screen-row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto auto;
+  grid-template-areas: "glyph name hotkey color" "glyph note note note";
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px;
+  border: 1px solid transparent;
+  border-radius: var(--card-radius);
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s;
+}
+
+.screen-row:hover { background: color-mix(in srgb, var(--hover) 55%, transparent); }
+
+.screen-row[aria-selected="true"] {
+  background: var(--surface);
+  border-color: var(--accent-border);
+  box-shadow: var(--shadow-sm);
+}
+
+.screen-glyph {
+  grid-area: glyph;
+  align-self: start;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--c) 14%, transparent);
+  color: var(--c);
+}
+
+.screen-glyph svg { width: 28px; height: 28px; }
+
+.screen-name { grid-area: name; min-width: 0; line-height: 1.3; }
+.screen-name b { display: block; font-size: 15px; font-weight: 550; }
+.screen-name small { font-size: 12.5px; color: var(--muted-foreground); }
+
+.hotkey {
+  grid-area: hotkey;
+  min-height: 30px;
+  padding: 4px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-full);
+  background: var(--control);
+  color: var(--text-secondary);
+  font: 500 12.5px var(--font-mono);
+  cursor: pointer;
+}
+
+.hotkey:hover { background: var(--control-hover); }
+.hotkey.is-empty { color: var(--muted-foreground); }
+.hotkey.is-taken { background: var(--error-soft); color: var(--error); }
+
+.hotkey[data-state="capturing"] {
+  background: var(--input-background);
+  border-color: var(--focus-border);
+  box-shadow: var(--focus-halo);
+  color: var(--accent);
+  font-family: var(--font-sans);
+}
+
+.swatch {
+  grid-area: color;
+  position: relative;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: inset 0 0 0 1px #00000026;
+  cursor: pointer;
+}
+
+.swatch input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+.note { grid-area: note; min-height: 36px; padding: 6px 14px; border-radius: 10px; font-size: 13px; }
+
+.row-error { grid-column: 2 / -1; font-size: 12.5px; color: var(--error); }
+
+/* Preview */
+
+.preview-rail { position: sticky; top: 24px; }
+
+.preview-card {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.preview-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.preview-name { font-size: 12.5px; color: var(--muted-foreground); text-align: right; }
+
+.preview-frame {
+  overflow: hidden;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1px var(--border);
+  background: #000;
+}
+
+.preview-frame.is-capturing { border-radius: 0; box-shadow: none; }
+
+.preview-frame iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; pointer-events: none; }
+
+/* Save bar */
+
+.settings-save-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 12px clamp(24px, 4vw, 56px);
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.save-status { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted-foreground); }
+.save-status.is-dirty::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--primary); }
+.save-status.is-error { color: var(--error); }
+.settings-save-actions { display: flex; gap: 8px; }
+
+/* Narrow windows: the preview moves above the settings. */
+
+@media (max-width: 1120px) {
+  .settings-sidebar { flex-basis: 208px; padding-inline: 12px; }
+  .settings-content { grid-template-columns: minmax(0, 1fr); }
+  .preview-rail { position: static; order: -1; }
+  .preview-card { grid-template-columns: minmax(0, 1fr) 220px; align-items: end; }
+  .preview-head, .preview-frame { grid-column: 1 / -1; }
+}

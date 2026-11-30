@@ -3,337 +3,249 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
+using System.Web.Script.Serialization;
 using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.WinForms;
+using Microsoft.Win32;
 
 namespace PictogramScreen
 {
+    // Hosts web/settings.html; the page does the UI, this class loads and saves AppSettings.
     class SettingsForm : Form
     {
-        const int ColScreen = 0, ColHotkey = 1, ColNote = 2, ColAccent = 3;
-        const string NoHotkey = "—";
+        [DllImport("dwmapi.dll")]
+        static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
+        const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
 
         readonly List<ScreenDef> screens;
+        readonly AppSettings current;
         readonly HashSet<string> unavailable;
-        readonly TextBox nameBox = new TextBox();
-        readonly TextBox roleBox = new TextBox();
-        readonly ComboBox themeBox = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
-        readonly ComboBox designBox = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
-        readonly CheckBox lockBox = new CheckBox { AutoSize = true, Text = "ล็อก Windows เมื่อปิดหน้าจอพัก (ต้องใส่รหัสผ่านเพื่อกลับเข้าใช้งาน) · Lock Windows on dismiss" };
-        readonly CheckBox startBox = new CheckBox { AutoSize = true, Text = "เริ่มพร้อม Windows · Start with Windows" };
-        readonly DataGridView grid = new DataGridView();
-        readonly PreviewView preview = new PreviewView { Size = new Size(352, 198) };
-        readonly ComboBox sizeBox = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 352, Margin = new Padding(0, 8, 0, 0) };
-        readonly List<Size> sizes = new List<Size>();
+        readonly WebView2 web = new WebView2 { Dock = DockStyle.Fill };
+        readonly bool dark = SystemUsesDarkTheme();
 
         public AppSettings Result { get; private set; }
 
         public SettingsForm(List<ScreenDef> screens, AppSettings current, HashSet<string> unavailable, Task<CoreWebView2Environment> env)
         {
             this.screens = screens;
+            this.current = current;
             this.unavailable = new HashSet<string>(unavailable);
             Text = "ตั้งค่า · Settings — " + Program.AppName;
-            Font = new Font("Leelawadee UI", 10f);
+            AutoScaleDimensions = new SizeF(96f, 96f);
             AutoScaleMode = AutoScaleMode.Dpi;
             StartPosition = FormStartPosition.CenterScreen;
-            ClientSize = new Size(1100, 780);
+            ClientSize = new Size(1240, 820);
             MinimumSize = new Size(900, 600);
             TopMost = true;
 
-            var layout = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(16), ColumnCount = 3 };
-            layout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            layout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-
-            nameBox.Dock = roleBox.Dock = DockStyle.Fill;
-            nameBox.Text = current.Name;
-            roleBox.Text = current.Role;
-            themeBox.Items.AddRange(new object[] { "dark", "light" });
-            themeBox.SelectedItem = current.Theme == "light" ? "light" : "dark";
-            designBox.Items.AddRange(new object[] { "Pictogram", "Dot Matrix" }); // index 0 = pictogram, 1 = dotmatrix
-            designBox.SelectedIndex = current.DotMatrix ? 1 : 0;
-            lockBox.Checked = current.LockOnDismiss;
-            startBox.Checked = AppSettings.StartWithWindows;
-
-            AddRow(layout, "ชื่อ-นามสกุล · Name", nameBox);
-            AddRow(layout, "ตำแหน่ง · หน่วยงาน · Role", roleBox);
-            AddRow(layout, "ดีไซน์ · Design", designBox);
-            AddRow(layout, "ธีม · Theme", themeBox);
-            AddRow(layout, "", lockBox);
-            AddRow(layout, "", startBox);
-
-            // Live preview of the selected screen with the settings in this window, beside the rows above.
-            var previewBox = new TableLayoutPanel { AutoSize = true, ColumnCount = 1, Margin = new Padding(24, 0, 0, 0) };
-            previewBox.Controls.Add(new Label { Text = "ตัวอย่าง · Preview", AutoSize = true, ForeColor = SystemColors.GrayText, Margin = new Padding(0, 0, 0, 4) });
-            previewBox.Controls.Add(preview);
-            SetupSizes();
-            var saveImage = new Button { Text = "บันทึกรูป · Save image…", AutoSize = true, Margin = new Padding(0, 6, 0, 0) };
-            saveImage.Click += async delegate
-            {
-                saveImage.Enabled = false;
-                try { await SaveImage(); }
-                finally { saveImage.Enabled = true; }
-            };
-            previewBox.Controls.Add(sizeBox);
-            previewBox.Controls.Add(saveImage);
-            layout.Controls.Add(previewBox, 2, 0);
-            layout.SetRowSpan(previewBox, layout.RowCount);
-
-            var hint = new Label
-            {
-                AutoSize = true,
-                ForeColor = SystemColors.GrayText,
-                Margin = new Padding(0, 14, 0, 6),
-                Text = "คีย์ลัด: เลือกช่องแล้วกดปุ่มที่ต้องการ (ต้องมี Ctrl หรือ Alt), กด Delete เพื่อยกเลิก · สี: ดับเบิลคลิกเพื่อเลือก\n"
-                     + "Hotkey: select the cell and press the combination (needs Ctrl or Alt), Delete to clear · Accent: double-click to pick.\n"
-                     + "ช่องสีแดง = ถูกโปรแกรมอื่นใช้อยู่ ให้เปลี่ยนเป็นปุ่มอื่น · Red = taken by another program, pick another.",
-            };
-            layout.Controls.Add(hint, 0, layout.RowCount);
-            layout.SetColumnSpan(hint, 3);
-            layout.RowCount++;
-
-            SetupGrid(current);
-            layout.Controls.Add(grid, 0, layout.RowCount);
-            layout.SetColumnSpan(grid, 3);
-            layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            layout.RowCount++;
-
-            var buttons = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, FlowDirection = FlowDirection.RightToLeft, Margin = new Padding(0, 12, 0, 0) };
-            var ok = new Button { Text = "บันทึก · Save", AutoSize = true, MinimumSize = new Size(120, 40) };
-            var cancel = new Button { Text = "ยกเลิก · Cancel", AutoSize = true, MinimumSize = new Size(120, 40), DialogResult = DialogResult.Cancel };
-            var reset = new Button { Text = "คืนค่าเริ่มต้นทุกหน้าจอ · Reset screens", AutoSize = true, MinimumSize = new Size(120, 40) };
-            ok.Click += delegate { Save(); };
-            var resetWho = new Button { Text = "คืนค่าชื่อ · ตำแหน่ง · Reset name & role", AutoSize = true, MinimumSize = new Size(120, 40) };
-            reset.Click += delegate { FillGrid(new AppSettings()); };
-            resetWho.Click += delegate
-            {
-                var defaults = new AppSettings();
-                nameBox.Text = defaults.Name;
-                roleBox.Text = defaults.Role;
-            };
-            buttons.Controls.AddRange(new Control[] { ok, cancel, reset, resetWho });
-            layout.Controls.Add(buttons, 0, layout.RowCount);
-            layout.SetColumnSpan(buttons, 3);
-            layout.RowCount++;
-
-            Controls.Add(layout);
-            AcceptButton = ok;
-            CancelButton = cancel;
-
-            designBox.SelectedIndexChanged += delegate { UpdatePreview(); };
-            themeBox.SelectedIndexChanged += delegate { UpdatePreview(); };
-            nameBox.TextChanged += delegate { UpdatePreview(); };
-            roleBox.TextChanged += delegate { UpdatePreview(); };
-            grid.CurrentCellChanged += delegate { UpdatePreview(); };
-            grid.CellValueChanged += delegate { UpdatePreview(); };
-            preview.Init(env);
-            UpdatePreview();
+            // Same color as the page background, so nothing flashes white while it loads.
+            BackColor = dark ? Color.FromArgb(0x19, 0x19, 0x19) : Color.FromArgb(0xFA, 0xFA, 0xFA);
+            web.DefaultBackgroundColor = BackColor;
+            Controls.Add(web);
+            Init(env);
         }
 
-        // Shows the screen of the selected grid row, as it would look with the values in this window.
-        void UpdatePreview()
+        static bool SystemUsesDarkTheme()
         {
-            if (grid.Rows.Count == 0) return;
-            int i = grid.CurrentCell != null ? grid.CurrentCell.RowIndex : 0;
-            var s = screens[i];
-            var row = grid.Rows[i];
-            var accent = (string)row.Cells[ColAccent].Value;
-            bool light = (string)themeBox.SelectedItem == "light";
-            bool dotMatrix = designBox.SelectedIndex == 1;
-            preview.ShowScreen(
-                TrayApp.Payload(s.Id, nameBox.Text.Trim(), roleBox.Text.Trim(), light, dotMatrix,
-                    (string)row.Cells[ColNote].Value ?? "",
-                    string.Equals(accent, s.Accent, StringComparison.OrdinalIgnoreCase) ? null : accent),
-                TrayApp.Background(light, dotMatrix));
-        }
-
-        // Image sizes for "Save image": this monitor in real pixels first, then common 16:9 sizes.
-        void SetupSizes()
-        {
-            var b = Screen.FromPoint(Cursor.Position).Bounds;
-            sizes.Add(new Size(b.Width, b.Height));
-            sizeBox.Items.Add("หน้าจอนี้ · This screen " + b.Width + " × " + b.Height);
-            foreach (var s in new[] { new Size(1920, 1080), new Size(2560, 1440), new Size(3840, 2160) })
+            using (var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"))
             {
-                if (s == sizes[0]) continue;
-                sizes.Add(s);
-                sizeBox.Items.Add(s.Width + " × " + s.Height + (s.Width == 1920 ? " Full HD" : s.Width == 2560 ? " QHD" : " 4K"));
-            }
-            sizeBox.SelectedIndex = 0;
-        }
-
-        async Task SaveImage()
-        {
-            if (!preview.Ready || grid.Rows.Count == 0) return;
-            var size = sizes[sizeBox.SelectedIndex];
-            var s = screens[grid.CurrentCell != null ? grid.CurrentCell.RowIndex : 0];
-            using (var dlg = new SaveFileDialog
-            {
-                Filter = "PNG (*.png)|*.png",
-                FileName = s.Id + "-" + (designBox.SelectedIndex == 1 ? "dotmatrix" : "pictogram") + "-" + size.Width + "x" + size.Height + ".png",
-            })
-            {
-                if (dlg.ShowDialog(this) != DialogResult.OK) return;
-                try
-                {
-                    File.WriteAllBytes(dlg.FileName, await preview.CaptureAsync(size.Width, size.Height));
-                }
-                catch (Exception ex)
-                {
-                    MessageBox.Show(this, "บันทึกรูปไม่สำเร็จ · Could not save the image.\n\n" + ex.Message,
-                        Program.AppName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                }
+                var v = key != null ? key.GetValue("AppsUseLightTheme") : null;
+                return v is int && (int)v == 0;
             }
         }
 
-        static void AddRow(TableLayoutPanel layout, string label, Control control)
+        protected override void OnHandleCreated(EventArgs e)
         {
-            layout.Controls.Add(new Label { Text = label, AutoSize = true, Anchor = AnchorStyles.Left, Margin = new Padding(0, 6, 16, 6) }, 0, layout.RowCount);
-            layout.Controls.Add(control, 1, layout.RowCount);
-            layout.RowCount++;
+            base.OnHandleCreated(e);
+            int on = dark ? 1 : 0; // dark title bar to match the page
+            DwmSetWindowAttribute(Handle, DWMWA_USE_IMMERSIVE_DARK_MODE, ref on, sizeof(int));
         }
 
-        void SetupGrid(AppSettings current)
+        async void Init(Task<CoreWebView2Environment> envTask)
         {
-            grid.Dock = DockStyle.Fill;
-            grid.AllowUserToAddRows = false;
-            grid.AllowUserToDeleteRows = false;
-            grid.AllowUserToResizeRows = false;
-            grid.RowHeadersVisible = false;
-            grid.SelectionMode = DataGridViewSelectionMode.CellSelect;
-            grid.MultiSelect = false;
-            grid.BackgroundColor = SystemColors.Window;
-            grid.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.AllCells;
-            grid.EditMode = DataGridViewEditMode.EditOnKeystrokeOrF2;
-
-            grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "หน้าจอ · Screen", ReadOnly = true, AutoSizeMode = DataGridViewAutoSizeColumnMode.AllCells });
-            grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "คีย์ลัด · Hotkey", ReadOnly = true, Width = 170 });
-            grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "ข้อความ · Note", AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill });
-            grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "สี · Accent", ReadOnly = true, Width = 100 });
-
-            grid.KeyDown += OnGridKeyDown;
-            grid.CellDoubleClick += (s, e) => { if (e.RowIndex >= 0 && e.ColumnIndex == ColAccent) PickAccent(e.RowIndex); };
-            FillGrid(current);
-        }
-
-        void FillGrid(AppSettings source)
-        {
-            grid.Rows.Clear();
-            foreach (var s in screens)
+            try
             {
-                var hk = source.HotkeyFor(s);
-                int i = grid.Rows.Add(s.Label, hk.Length > 0 ? hk : NoHotkey, source.NoteFor(s), "");
-                SetHotkey(grid.Rows[i].Cells[ColHotkey], hk.Length > 0 ? hk : NoHotkey);
-                SetAccent(i, source.AccentFor(s));
+                await web.EnsureCoreWebView2Async(await envTask);
             }
-        }
-
-        void SetHotkey(DataGridViewCell cell, string text)
-        {
-            cell.Value = text;
-            bool taken = unavailable.Contains(text);
-            cell.Style.BackColor = taken ? Color.FromArgb(0xFD, 0xE2, 0xE2) : Color.Empty;
-            cell.Style.ForeColor = cell.Style.SelectionForeColor = taken ? Color.FromArgb(0xB4, 0x23, 0x18) : Color.Empty;
-            cell.ToolTipText = taken ? "ถูกโปรแกรมอื่นใช้อยู่ · Taken by another program" : "";
-        }
-
-        void SetAccent(int row, string hex)
-        {
-            var cell = grid.Rows[row].Cells[ColAccent];
-            cell.Value = hex;
-            var c = ColorTranslator.FromHtml(hex);
-            cell.Style.BackColor = c;
-            cell.Style.SelectionBackColor = c;
-            cell.Style.ForeColor = cell.Style.SelectionForeColor = Color.White;
-        }
-
-        void PickAccent(int row)
-        {
-            using (var dlg = new ColorDialog { FullOpen = true, Color = ColorTranslator.FromHtml((string)grid.Rows[row].Cells[ColAccent].Value) })
+            catch (Exception ex)
             {
-                if (dlg.ShowDialog(this) == DialogResult.OK)
-                    SetAccent(row, string.Format("#{0:X2}{1:X2}{2:X2}", dlg.Color.R, dlg.Color.G, dlg.Color.B));
-            }
-        }
-
-        void OnGridKeyDown(object sender, KeyEventArgs e)
-        {
-            var cell = grid.CurrentCell;
-            if (cell == null) return;
-
-            if (cell.ColumnIndex == ColAccent && e.KeyCode == Keys.Enter)
-            {
-                PickAccent(cell.RowIndex);
-                e.Handled = e.SuppressKeyPress = true;
+                MessageBox.Show(this, "ไม่พบ Microsoft Edge WebView2 Runtime\nWebView2 Runtime is required: https://go.microsoft.com/fwlink/p/?LinkId=2124703\n\n" + ex.Message,
+                    Program.AppName, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                Close();
                 return;
             }
-            if (cell.ColumnIndex != ColHotkey) return;
+            if (IsDisposed) return;
+            var core = web.CoreWebView2;
+            core.Settings.AreDefaultContextMenusEnabled = false;
+            core.Settings.AreDevToolsEnabled = false;
+            core.Settings.AreBrowserAcceleratorKeysEnabled = false; // key combinations go to the hotkey recorder
+            core.Settings.IsStatusBarEnabled = false;
+            core.Settings.IsZoomControlEnabled = false;
+            core.Settings.IsPinchZoomEnabled = false;
+            core.SetVirtualHostNameToFolderMapping(OverlayForm.Host, Program.WebDir, CoreWebView2HostResourceAccessKind.Deny);
+            core.WebMessageReceived += OnMessage;
+            core.Navigate("https://" + OverlayForm.Host + "/settings.html");
+        }
 
-            if (e.Modifiers == Keys.None && (e.KeyCode == Keys.Delete || e.KeyCode == Keys.Back))
+        void Post(Dictionary<string, object> msg)
+        {
+            web.CoreWebView2.PostWebMessageAsJson(new JavaScriptSerializer().Serialize(msg));
+        }
+
+        void OnMessage(object sender, CoreWebView2WebMessageReceivedEventArgs e)
+        {
+            Dictionary<string, object> msg;
+            try { msg = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(e.WebMessageAsJson); }
+            catch { return; }
+            if (msg == null || !msg.ContainsKey("type")) return;
+
+            switch ((string)msg["type"])
             {
-                SetHotkey(cell, NoHotkey);
-                e.Handled = e.SuppressKeyPress = true;
-            }
-            else if (Hotkeys.IsValid(e.KeyData))
-            {
-                // Check the new combination now, so a taken one shows red before saving.
-                var text = Hotkeys.Format(e.KeyData);
-                using (var probe = new Hotkeys())
-                {
-                    if (probe.Register(text, "probe")) unavailable.Remove(text);
-                    else unavailable.Add(text);
-                }
-                SetHotkey(cell, text);
-                e.Handled = e.SuppressKeyPress = true;
+                case "ready": Post(InitMessage()); break;
+                case "probe": Probe(msg); break;
+                case "saveImage": SaveImage(msg); break;
+                case "save": Save((Dictionary<string, object>)msg["settings"]); break;
+                case "cancel": DialogResult = DialogResult.Cancel; Close(); break;
             }
         }
 
-        void Save()
+        Dictionary<string, object> InitMessage()
+        {
+            var screenState = new Dictionary<string, object>();
+            foreach (var s in screens)
+            {
+                screenState[s.Id] = new Dictionary<string, object>
+                {
+                    { "hotkey", current.HotkeyFor(s) },
+                    { "note", current.NoteFor(s) },
+                    { "accent", current.AccentOverrideFor(s) },
+                };
+            }
+            var defaults = new AppSettings();
+            return new Dictionary<string, object>
+            {
+                { "type", "init" },
+                { "defaults", new Dictionary<string, object> { { "name", defaults.Name }, { "role", defaults.Role } } },
+                { "unavailable", unavailable.ToList() },
+                { "settings", new Dictionary<string, object>
+                    {
+                        { "name", current.Name },
+                        { "role", current.Role },
+                        { "theme", current.Theme == "light" ? "light" : "dark" },
+                        { "design", current.DotMatrix ? "dotmatrix" : "pictogram" },
+                        { "lockOnDismiss", current.LockOnDismiss },
+                        { "startWithWindows", AppSettings.StartWithWindows },
+                        { "screens", screenState },
+                    }
+                },
+            };
+        }
+
+        // Turns a key press from the page into "Ctrl+Alt+Shift+M" and checks it now,
+        // so a combination taken by another program shows red before saving.
+        void Probe(Dictionary<string, object> msg)
+        {
+            var keys = (Keys)Convert.ToInt32(msg["keyCode"]);
+            if ((bool)msg["ctrl"]) keys |= Keys.Control;
+            if ((bool)msg["alt"]) keys |= Keys.Alt;
+            if ((bool)msg["shift"]) keys |= Keys.Shift;
+
+            string text = null;
+            bool taken = false;
+            if (Hotkeys.IsValid(keys))
+            {
+                text = Hotkeys.Format(keys);
+                using (var probe = new Hotkeys())
+                {
+                    taken = !probe.Register(text, "probe");
+                }
+                if (taken) unavailable.Add(text);
+                else unavailable.Remove(text);
+            }
+            Post(new Dictionary<string, object> { { "type", "hotkey" }, { "id", msg["id"] }, { "text", text }, { "taken", taken } });
+        }
+
+        async void SaveImage(Dictionary<string, object> msg)
+        {
+            int width = Convert.ToInt32(msg["width"]), height = Convert.ToInt32(msg["height"]);
+            string path;
+            using (var dlg = new SaveFileDialog { Filter = "PNG (*.png)|*.png", FileName = (string)msg["fileName"] })
+            {
+                if (dlg.ShowDialog(this) != DialogResult.OK) return;
+                path = dlg.FileName;
+            }
+            var core = web.CoreWebView2;
+            string json = null;
+            Exception error = null;
+            try
+            {
+                // The page sizes the preview to the image's aspect ratio and returns its rectangle;
+                // the clip's scale makes Chromium render it at full resolution.
+                var clip = await core.ExecuteScriptAsync("beginCapture(" + width + "," + height + ")");
+                json = await core.CallDevToolsProtocolMethodAsync("Page.captureScreenshot",
+                    "{\"format\":\"png\",\"captureBeyondViewport\":false,\"clip\":" + clip + "}");
+            }
+            catch (Exception ex)
+            {
+                error = ex; // C# 5 cannot await in finally, so the preview is restored first and the error reported below
+            }
+            await core.ExecuteScriptAsync("endCapture()");
+            try
+            {
+                if (error != null) throw error;
+                var result = new JavaScriptSerializer { MaxJsonLength = int.MaxValue }.Deserialize<Dictionary<string, string>>(json);
+                File.WriteAllBytes(path, Convert.FromBase64String(result["data"]));
+                Post(new Dictionary<string, object> { { "type", "imageSaved" }, { "path", path } });
+            }
+            catch (Exception ex)
+            {
+                Post(new Dictionary<string, object> { { "type", "error" }, { "message", "บันทึกรูปไม่สำเร็จ · Could not save the image: " + ex.Message } });
+            }
+        }
+
+        void Save(Dictionary<string, object> s)
         {
             var result = new AppSettings
             {
-                Name = nameBox.Text.Trim(),
-                Role = roleBox.Text.Trim(),
-                Theme = (string)themeBox.SelectedItem,
-                Design = designBox.SelectedIndex == 1 ? "dotmatrix" : "pictogram",
-                LockOnDismiss = lockBox.Checked,
+                Name = ((string)s["name"] ?? "").Trim(),
+                Role = ((string)s["role"] ?? "").Trim(),
+                Theme = (string)s["theme"] == "light" ? "light" : "dark",
+                Design = (string)s["design"] == "dotmatrix" ? "dotmatrix" : "pictogram",
+                LockOnDismiss = (bool)s["lockOnDismiss"],
             };
 
+            var screenState = (Dictionary<string, object>)s["screens"];
             var used = new Dictionary<string, string>();
-            for (int i = 0; i < screens.Count; i++)
+            foreach (var def in screens)
             {
-                var s = screens[i];
-                var row = grid.Rows[i];
-                var hk = (string)row.Cells[ColHotkey].Value;
-                if (hk == NoHotkey) hk = "";
+                var p = (Dictionary<string, object>)screenState[def.Id];
+                var hk = (string)p["hotkey"] ?? "";
                 if (hk.Length > 0)
                 {
                     string other;
                     if (used.TryGetValue(hk, out other))
                     {
-                        MessageBox.Show(this, "คีย์ลัด " + hk + " ซ้ำกัน:\n" + other + "\n" + s.Label + "\n\nDuplicate hotkey.",
-                            Program.AppName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                        grid.CurrentCell = row.Cells[ColHotkey];
+                        Post(new Dictionary<string, object> { { "type", "error" }, { "message", "คีย์ลัด " + hk + " ซ้ำกัน · Duplicate hotkey: " + other + ", " + def.Label } });
                         return;
                     }
-                    used[hk] = s.Label;
+                    used[hk] = def.Label;
                 }
-
-                var note = (string)row.Cells[ColNote].Value ?? "";
-                var accent = (string)row.Cells[ColAccent].Value;
+                var note = (string)p["note"] ?? "";
                 var pref = new ScreenPref
                 {
-                    Hotkey = hk == s.DefaultHotkey ? null : hk,
-                    Note = note == s.Note ? null : note,
-                    Accent = string.Equals(accent, s.Accent, StringComparison.OrdinalIgnoreCase) ? null : accent,
+                    Hotkey = hk == def.DefaultHotkey ? null : hk,
+                    Note = note == def.Note ? null : note,
+                    Accent = (string)p["accent"],
                 };
-                if (pref.Hotkey != null || pref.Note != null || pref.Accent != null) result.Screens[s.Id] = pref;
+                if (pref.Hotkey != null || pref.Note != null || pref.Accent != null) result.Screens[def.Id] = pref;
             }
 
             try
             {
-                AppSettings.StartWithWindows = startBox.Checked;
+                AppSettings.StartWithWindows = (bool)s["startWithWindows"];
             }
             catch (Exception ex)
             {

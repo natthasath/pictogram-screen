@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>Settings</title>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="ui.css">
+<link rel="stylesheet" href="settings.css">
+<script src="screens.js" defer></script>
+<script src="dotmatrix.js" defer></script>
+<script src="settings.js" defer></script>
+</head>
+<body>
+<!-- Icons: Lucide (ISC license), 24x24, drawn with currentColor -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-general" viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></symbol>
+  <symbol id="i-appearance" viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></symbol>
+  <symbol id="i-screens" viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><circle cx="12" cy="16" r="1"/><rect x="3" y="10" width="18" height="12" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3"/></symbol>
+  <symbol id="i-keyboard" viewBox="0 0 24 24"><path d="M10 8h.01"/><path d="M12 12h.01"/><path d="M14 8h.01"/><path d="M16 12h.01"/><path d="M18 8h.01"/><path d="M6 8h.01"/><path d="M7 16h10"/><path d="M8 12h.01"/><rect width="20" height="16" x="2" y="4" rx="2"/></symbol>
+</svg>
+
+<div class="settings-page">
+  <aside class="settings-sidebar">
+    <header>
+      <span class="brand-glyph" aria-hidden="true"><svg class="icon"><use href="#i-lock"/></svg></span>
+      <h1>ตั้งค่า <span>Settings</span></h1>
+    </header>
+    <nav>
+      <a class="settings-nav-item" href="#general" aria-current="location"><svg class="icon"><use href="#i-general"/></svg>ทั่วไป · General</a>
+      <a class="settings-nav-item" href="#appearance"><svg class="icon"><use href="#i-appearance"/></svg>หน้าตา · Appearance</a>
+      <a class="settings-nav-item" href="#screens"><svg class="icon"><use href="#i-screens"/></svg>หน้าจอ · Screens</a>
+    </nav>
+    <p class="sidebar-foot">Pictogram Screen</p>
+  </aside>
+
+  <div class="settings-main">
+    <div class="settings-scroll" id="scroll">
+      <div class="settings-content">
+        <div class="settings-categories">
+          <section class="settings-category" id="general">
+            <h2>ทั่วไป · General</h2>
+            <div class="field-grid">
+              <label class="field">
+                <span class="field-label">ชื่อ-นามสกุล · Name</span>
+                <input class="input" id="name" autocomplete="off">
+              </label>
+              <label class="field">
+                <span class="field-label">ตำแหน่ง · หน่วยงาน · Role</span>
+                <input class="input" id="role" autocomplete="off">
+              </label>
+            </div>
+            <button type="button" class="button button-ghost button-sm reset-who" id="reset-who"><svg class="icon"><use href="#i-reset"/></svg>คืนค่าชื่อ · ตำแหน่ง · Reset name &amp; role</button>
+
+            <div class="setting-list">
+              <div class="setting-row">
+                <div>
+                  <div class="setting-title">ล็อก Windows เมื่อปิดหน้าจอพัก · Lock Windows on dismiss</div>
+                  <div class="field-hint">ต้องใส่รหัสผ่านเพื่อกลับเข้าใช้งาน · You sign in again to get back</div>
+                </div>
+                <button type="button" class="switch" role="switch" id="lock" aria-checked="false"><span></span></button>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <div class="setting-title">เริ่มพร้อม Windows · Start with Windows</div>
+                  <div class="field-hint">เปิดโปรแกรมไว้ในถาดระบบเมื่อเข้าสู่ระบบ · Runs in the tray after you sign in</div>
+                </div>
+                <button type="button" class="switch" role="switch" id="startup" aria-checked="false"><span></span></button>
+              </div>
+            </div>
+          </section>
+
+          <section class="settings-category" id="appearance">
+            <h2>หน้าตา · Appearance</h2>
+            <div class="setting-list">
+              <div class="setting-row">
+                <div>
+                  <div class="setting-title">ดีไซน์ · Design</div>
+                  <div class="field-hint">Pictogram เป็นค่าเริ่มต้น · Dot Matrix คือป้ายไฟ LED</div>
+                </div>
+                <div class="settings-segmented" id="design" role="group" aria-label="Design">
+                  <button type="button" class="button" data-value="pictogram">Pictogram</button>
+                  <button type="button" class="button" data-value="dotmatrix">Dot Matrix</button>
+                </div>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <div class="setting-title">ธีม · Theme</div>
+                  <div class="field-hint">สีของหน้าจอพัก · Colors of the lock screen</div>
+                </div>
+                <div class="settings-segmented" id="theme" role="group" aria-label="Theme">
+                  <button type="button" class="button" data-value="dark">มืด · Dark</button>
+                  <button type="button" class="button" data-value="light">สว่าง · Light</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="settings-category" id="screens">
+            <div class="settings-subheading">
+              <h2>หน้าจอ · Screens</h2>
+              <button type="button" class="button button-ghost button-sm" id="reset-screens"><svg class="icon"><use href="#i-reset"/></svg>คืนค่าทุกหน้าจอ · Reset screens</button>
+            </div>
+            <p class="field-hint section-hint">
+              <svg class="icon"><use href="#i-keyboard"/></svg>
+              คลิกคีย์ลัดแล้วกดปุ่มที่ต้องการ (ต้องมี Ctrl หรือ Alt) · Delete เพื่อยกเลิก · Esc เพื่อออก<br>
+              Click a hotkey and press the combination (needs Ctrl or Alt), Delete to clear, Esc to stop.
+            </p>
+            <ul class="screen-list" id="screen-list"></ul>
+          </section>
+        </div>
+
+        <aside class="preview-rail">
+          <div class="preview-card">
+            <div class="preview-head">
+              <span class="field-label">ตัวอย่าง · Preview</span>
+              <span class="preview-name" id="preview-name"></span>
+            </div>
+            <div class="preview-frame" id="preview-frame">
+              <iframe id="preview" src="overlay.html" title="Preview" tabindex="-1"></iframe>
+            </div>
+            <label class="field">
+              <span class="field-label">ขนาดรูป · Image size</span>
+              <span class="select-wrap">
+                <select class="input" id="size"></select>
+                <svg class="icon"><use href="#i-chevron"/></svg>
+              </span>
+            </label>
+            <button type="button" class="button button-outline button-default" id="save-image"><svg class="icon"><use href="#i-download"/></svg>บันทึกรูป · Save image</button>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <footer class="settings-save-bar">
+      <span class="save-status" id="status" role="status"></span>
+      <div class="settings-save-actions">
+        <button type="button" class="button button-ghost button-default" id="cancel">ยกเลิก · Cancel</button>
+        <button type="button" class="button button-primary button-default" id="save">บันทึก · Save</button>
+      </div>
+    </footer>
+  </div>
+</div>
+</body>
+</html>

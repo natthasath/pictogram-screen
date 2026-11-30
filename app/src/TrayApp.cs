@@ -31,6 +31,8 @@ namespace PictogramScreen
         Task<CoreWebView2Environment> envTask;
         string activeId;
         bool settingsOpen;
+        PopupForm flyout, toast;
+        bool fallbackMenu;
 
         public TrayApp()
         {
@@ -44,16 +46,17 @@ namespace PictogramScreen
                 Text = Program.AppName,
                 Visible = true,
             };
-            tray.DoubleClick += delegate { OpenSettings(); };
+            tray.MouseUp += OnTrayClick;
 
             hotkeys = new Hotkeys();
             hotkeys.Pressed += OnHotkey;
 
-            BuildMenu();
             var failed = RegisterHotkeys();
             if (failed.Count > 0) WarnHotkeys(failed);
-            else tray.ShowBalloonTip(4000, Program.AppName,
-                "ทำงานอยู่เบื้องหลัง กด Ctrl+Alt+Shift+M เพื่อแสดง \"ติดประชุม\"\nRunning in the background.", ToolTipIcon.Info);
+            else Notify("info", "ทำงานอยู่เบื้องหลัง · Running in the background",
+                "กด " + settings.HotkeyFor(screens[0]) + " เพื่อแสดง \"" + screens[0].Th + "\" หรือคลิกไอคอนในถาดระบบ\n" +
+                "Press it to show \"" + screens[0].En + "\", or click the tray icon.", false);
+            EnsureFlyout(false);
         }
 
         static Icon LoadIcon()
@@ -114,15 +117,14 @@ namespace PictogramScreen
             if (changed)
             {
                 settings.Save();
-                BuildMenu();
+                RefreshFlyout();
             }
             return messages;
         }
 
         void WarnHotkeys(List<string> messages)
         {
-            tray.ShowBalloonTip(10000, "คีย์ลัดบางตัวถูกโปรแกรมอื่นใช้อยู่ · Some hotkeys are taken",
-                string.Join("\n", messages) + "\nเปลี่ยนได้ในตั้งค่า · Change them in Settings", ToolTipIcon.Warning);
+            Notify("warning", "คีย์ลัดบางตัวถูกโปรแกรมอื่นใช้อยู่ · Some hotkeys are taken", string.Join("\n", messages), true);
         }
 
         void OnHotkey(string id)
@@ -131,77 +133,188 @@ namespace PictogramScreen
             if (s != null) ShowScreen(s);
         }
 
-        // Tray menu
+        // Tray flyout and notifications
 
-        void BuildMenu()
+        // Either button opens the flyout, like the Windows tray icons.
+        void OnTrayClick(object sender, MouseEventArgs e)
         {
-            var old = tray.ContextMenuStrip;
-            var menu = new ContextMenuStrip { Font = new Font("Leelawadee UI", 9.5f) };
+            if (e.Button != MouseButtons.Left && e.Button != MouseButtons.Right) return;
+            if (settingsOpen || fallbackMenu) return;
+            // Clicking the icon while the flyout is open hides it first (it lost focus); leave it closed.
+            if (flyout != null && (flyout.Visible || (DateTime.Now - flyout.HiddenAt).TotalMilliseconds < 400))
+            {
+                flyout.HidePopup();
+                return;
+            }
+            ShowFlyout(Cursor.Position);
+        }
 
-            var title = new ToolStripMenuItem(Program.AppName) { Enabled = false };
-            menu.Items.Add(title);
-            menu.Items.Add(new ToolStripSeparator());
+        async void ShowFlyout(Point anchor)
+        {
+            if (!await EnsureFlyout(true)) return;
+            if (settingsOpen || activeId != null) return;
+            flyout.Send(FlyoutState());
+            flyout.ShowNear(anchor);
+        }
 
+        // Also called at startup, so the page is loaded before the first click.
+        async Task<bool> EnsureFlyout(bool reportErrors)
+        {
+            try
+            {
+                var env = await Env();
+                if (flyout == null)
+                {
+                    flyout = new PopupForm(env, "flyout.html", 400, true);
+                    flyout.Message += OnFlyoutMessage;
+                    flyout.Send(FlyoutState());
+                }
+                return true;
+            }
+            catch (Exception ex)
+            {
+                if (reportErrors) WebViewMissing(ex);
+                else envTask = null;
+                return false;
+            }
+        }
+
+        // Nothing else works without WebView2 either; this menu still lets the user quit.
+        void WebViewMissing(Exception ex)
+        {
+            envTask = null;
+            if (!fallbackMenu)
+            {
+                fallbackMenu = true;
+                var menu = new ContextMenuStrip();
+                menu.Items.Add("ออก · Exit", null, delegate { ExitThread(); });
+                tray.ContextMenuStrip = menu;
+            }
+            MessageBox.Show("ไม่พบ Microsoft Edge WebView2 Runtime\nWebView2 Runtime is required: https://go.microsoft.com/fwlink/p/?LinkId=2124703\n\n" + ex.Message,
+                Program.AppName, MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+
+        // Message for web/flyout.js.
+        Dictionary<string, object> FlyoutState()
+        {
+            var screenState = new Dictionary<string, object>();
             foreach (var s in screens)
             {
-                var screen = s;
-                var item = new ToolStripMenuItem(s.Label);
-                item.ShortcutKeyDisplayString = settings.HotkeyFor(s);
-                item.Click += delegate { ShowScreen(screen); };
-                menu.Items.Add(item);
-            }
-
-            menu.Items.Add(new ToolStripSeparator());
-            var designItem = new ToolStripMenuItem("ดีไซน์ · Design");
-            foreach (var d in new[] { new[] { "pictogram", "Pictogram" }, new[] { "dotmatrix", "Dot Matrix" } })
-            {
-                var id = d[0];
-                var option = new ToolStripMenuItem(d[1]) { Checked = (settings.DotMatrix ? "dotmatrix" : "pictogram") == id };
-                option.Click += delegate
+                screenState[s.Id] = new Dictionary<string, object>
                 {
-                    settings.Design = id;
-                    settings.Save();
-                    BuildMenu();
+                    { "hotkey", settings.HotkeyFor(s) },
+                    { "accent", settings.AccentOverrideFor(s) },
                 };
-                designItem.DropDownItems.Add(option);
             }
-            menu.Items.Add(designItem);
-
-            var settingsItem = new ToolStripMenuItem("ตั้งค่า… · Settings…");
-            settingsItem.Font = new Font(menu.Font, FontStyle.Bold);
-            settingsItem.Click += delegate { OpenSettings(); };
-            menu.Items.Add(settingsItem);
-
-            var lockItem = new ToolStripMenuItem("ล็อก Windows เมื่อปิดหน้าจอพัก · Lock Windows on dismiss")
+            return new Dictionary<string, object>
             {
-                Checked = settings.LockOnDismiss,
+                { "type", "state" },
+                { "name", settings.Name },
+                { "role", settings.Role },
+                { "design", settings.DotMatrix ? "dotmatrix" : "pictogram" },
+                { "theme", settings.Theme == "light" ? "light" : "dark" },
+                { "lockOnDismiss", settings.LockOnDismiss },
+                { "startWithWindows", AppSettings.StartWithWindows },
+                { "screens", screenState },
             };
-            lockItem.Click += delegate
-            {
-                settings.LockOnDismiss = !settings.LockOnDismiss;
-                lockItem.Checked = settings.LockOnDismiss;
-                settings.Save();
-            };
-            menu.Items.Add(lockItem);
+        }
 
-            var startItem = new ToolStripMenuItem("เริ่มพร้อม Windows · Start with Windows")
-            {
-                Checked = AppSettings.StartWithWindows,
-            };
-            startItem.Click += delegate
-            {
-                AppSettings.StartWithWindows = !startItem.Checked;
-                startItem.Checked = AppSettings.StartWithWindows;
-            };
-            menu.Items.Add(startItem);
+        void RefreshFlyout()
+        {
+            if (flyout != null) flyout.Send(FlyoutState());
+        }
 
-            menu.Items.Add(new ToolStripSeparator());
-            var exitItem = new ToolStripMenuItem("ออก · Exit");
-            exitItem.Click += delegate { ExitThread(); };
-            menu.Items.Add(exitItem);
+        void OnFlyoutMessage(Dictionary<string, object> msg)
+        {
+            switch ((string)msg["type"])
+            {
+                case "show":
+                    flyout.HidePopup();
+                    var s = screens.FirstOrDefault(x => x.Id == (string)msg["id"]);
+                    if (s != null) ShowScreen(s);
+                    break;
+                case "set":
+                    SetFromFlyout((string)msg["key"], msg["value"]);
+                    break;
+                case "settings":
+                    flyout.HidePopup();
+                    // Later, so the page's message handler returns before the dialog runs.
+                    flyout.BeginInvoke(new Action(OpenSettings));
+                    break;
+                case "exit":
+                    ExitThread();
+                    break;
+                case "close":
+                    flyout.HidePopup();
+                    break;
+            }
+        }
 
-            tray.ContextMenuStrip = menu;
-            if (old != null) old.Dispose();
+        void SetFromFlyout(string key, object value)
+        {
+            switch (key)
+            {
+                case "design": settings.Design = (string)value == "dotmatrix" ? "dotmatrix" : "pictogram"; break;
+                case "theme": settings.Theme = (string)value == "light" ? "light" : "dark"; break;
+                case "lockOnDismiss": settings.LockOnDismiss = (bool)value; break;
+                case "startWithWindows":
+                    try
+                    {
+                        AppSettings.StartWithWindows = (bool)value;
+                    }
+                    catch (Exception ex)
+                    {
+                        Notify("warning", "เปลี่ยนการเริ่มพร้อม Windows ไม่ได้ · Could not change Start with Windows", ex.Message, false);
+                    }
+                    RefreshFlyout();
+                    return;
+                default: return;
+            }
+            settings.Save();
+        }
+
+        // A notification above the tray in the app's own style, in place of a Windows balloon tip.
+        // openSettings adds a button that opens Settings.
+        async void Notify(string kind, string title, string body, bool openSettings)
+        {
+            var msg = new Dictionary<string, object>
+            {
+                { "type", "toast" },
+                { "kind", kind },
+                { "title", title },
+                { "body", body },
+                { "action", openSettings ? "เปิดตั้งค่า · Open Settings" : null },
+                { "duration", kind == "warning" ? 12000 : 6000 },
+            };
+            try
+            {
+                var env = await Env();
+                if (toast == null)
+                {
+                    toast = new PopupForm(env, "toast.html", 380, false);
+                    toast.Message += OnToastMessage;
+                }
+            }
+            catch
+            {
+                envTask = null;
+                tray.ShowBalloonTip(kind == "warning" ? 10000 : 4000, title, body, kind == "warning" ? ToolTipIcon.Warning : ToolTipIcon.Info);
+                return;
+            }
+            toast.Send(msg);
+            var area = Screen.PrimaryScreen.WorkingArea;
+            toast.ShowNear(new Point(area.Right - 1, area.Bottom - 1));
+        }
+
+        void OnToastMessage(Dictionary<string, object> msg)
+        {
+            var type = (string)msg["type"];
+            if (type == "close") toast.HidePopup();
+            else if (type == "action")
+            {
+                toast.HidePopup();
+                toast.BeginInvoke(new Action(OpenSettings));
+            }
         }
 
         void OpenSettings()
@@ -225,7 +338,7 @@ namespace PictogramScreen
             finally
             {
                 settingsOpen = false;
-                BuildMenu();
+                RefreshFlyout();
                 var failed = RegisterHotkeys();
                 if (failed.Count > 0) WarnHotkeys(failed);
             }
@@ -331,6 +444,8 @@ namespace PictogramScreen
         protected override void ExitThreadCore()
         {
             CloseOverlays();
+            if (flyout != null) flyout.Dispose();
+            if (toast != null) toast.Dispose();
             hotkeys.Dispose();
             tray.Visible = false;
             tray.Dispose();

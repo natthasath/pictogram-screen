@@ -1,8 +1,10 @@
 // Page shown by PictogramScreen.exe. The host posts {type:'show', ...} messages;
 // the page posts 'dismiss' back on real user input, like a screen saver.
+// Embedded as the preview in settings.html, the parent calls show() directly and input is ignored.
 
 const $ = (id) => document.getElementById(id);
-const host = window.chrome.webview;
+const embedded = window.parent !== window;
+const host = embedded ? null : window.chrome.webview;
 
 const GRACE_MS = 700; // ignore input right after the hotkey was pressed
 const MOVE_PX = 24; // mouse jitter allowed before dismissing
@@ -45,32 +47,37 @@ function dismiss() {
   host.postMessage('dismiss');
 }
 
-host.addEventListener('message', (e) => {
-  if (e.data.type !== 'show') return;
-  render(e.data);
+function show(msg) {
+  render(msg);
   shownAt = Date.now();
   tick();
   origin = null;
-});
+}
 
-// Holding modifiers alone (part of a Ctrl+Alt+Shift hotkey) must not dismiss.
-addEventListener('keydown', (e) => {
-  e.preventDefault();
-  if (!['Control', 'Alt', 'Shift', 'Meta'].includes(e.key)) dismiss();
-});
-addEventListener('mousedown', dismiss);
-addEventListener('wheel', dismiss);
-addEventListener('mousemove', (e) => {
-  if (!origin) {
-    origin = { x: e.screenX, y: e.screenY };
-    return;
-  }
-  if (Math.hypot(e.screenX - origin.x, e.screenY - origin.y) > MOVE_PX) dismiss();
-});
+if (host) {
+  host.addEventListener('message', (e) => {
+    if (e.data.type === 'show') show(e.data);
+  });
+
+  // Holding modifiers alone (part of a Ctrl+Alt+Shift hotkey) must not dismiss.
+  addEventListener('keydown', (e) => {
+    e.preventDefault();
+    if (!['Control', 'Alt', 'Shift', 'Meta'].includes(e.key)) dismiss();
+  });
+  addEventListener('mousedown', dismiss);
+  addEventListener('wheel', dismiss);
+  addEventListener('mousemove', (e) => {
+    if (!origin) {
+      origin = { x: e.screenX, y: e.screenY };
+      return;
+    }
+    if (Math.hypot(e.screenX - origin.x, e.screenY - origin.y) > MOVE_PX) dismiss();
+  });
+}
 addEventListener('contextmenu', (e) => e.preventDefault());
 addEventListener('resize', fit);
 
 fit();
 tick();
 setInterval(tick, 1000);
-host.postMessage('ready');
+if (host) host.postMessage('ready');
