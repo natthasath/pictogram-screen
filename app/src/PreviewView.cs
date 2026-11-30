@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Threading.Tasks;
+using System.Web.Script.Serialization;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
@@ -54,6 +56,33 @@ namespace PictogramScreen
             pending = payloadJson;
             DefaultBackgroundColor = background;
             if (ready) CoreWebView2.PostWebMessageAsJson(payloadJson);
+        }
+
+        public bool Ready { get { return ready; } }
+
+        // Renders the current screen at width x height pixels and returns it as PNG bytes.
+        // The page lays itself out for that size for a moment, then goes back to the preview size.
+        public async Task<byte[]> CaptureAsync(int width, int height)
+        {
+            var core = CoreWebView2;
+            await core.CallDevToolsProtocolMethodAsync("Emulation.setDeviceMetricsOverride",
+                "{\"width\":" + width + ",\"height\":" + height + ",\"deviceScaleFactor\":1,\"mobile\":false}");
+            string json = null;
+            Exception error = null;
+            try
+            {
+                await core.ExecuteScriptAsync("fit()");
+                json = await core.CallDevToolsProtocolMethodAsync("Page.captureScreenshot", "{\"format\":\"png\"}");
+            }
+            catch (Exception ex)
+            {
+                error = ex; // C# 5 cannot await in finally, so restore the size first and rethrow below
+            }
+            await core.CallDevToolsProtocolMethodAsync("Emulation.clearDeviceMetricsOverride", "{}");
+            await core.ExecuteScriptAsync("fit()");
+            if (error != null) throw error;
+            var result = new JavaScriptSerializer { MaxJsonLength = int.MaxValue }.Deserialize<Dictionary<string, string>>(json);
+            return Convert.FromBase64String(result["data"]);
         }
     }
 }

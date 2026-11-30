@@ -132,6 +132,12 @@ form.addEventListener('submit', () => {
   render();
 });
 
+// Fills in the default name and role; they are saved with the rest of the form.
+$('settings-reset-who').addEventListener('click', () => {
+  form.elements.name.value = defaults.name;
+  form.elements.role.value = defaults.role;
+});
+
 $('settings-reset').addEventListener('click', () => {
   delete prefs.screens[current.id];
   save();

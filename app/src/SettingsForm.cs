@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -23,6 +24,8 @@ namespace PictogramScreen
         readonly CheckBox startBox = new CheckBox { AutoSize = true, Text = "เริ่มพร้อม Windows · Start with Windows" };
         readonly DataGridView grid = new DataGridView();
         readonly PreviewView preview = new PreviewView { Size = new Size(352, 198) };
+        readonly ComboBox sizeBox = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 352, Margin = new Padding(0, 8, 0, 0) };
+        readonly List<Size> sizes = new List<Size>();
 
         public AppSettings Result { get; private set; }
 
@@ -64,6 +67,16 @@ namespace PictogramScreen
             var previewBox = new TableLayoutPanel { AutoSize = true, ColumnCount = 1, Margin = new Padding(24, 0, 0, 0) };
             previewBox.Controls.Add(new Label { Text = "ตัวอย่าง · Preview", AutoSize = true, ForeColor = SystemColors.GrayText, Margin = new Padding(0, 0, 0, 4) });
             previewBox.Controls.Add(preview);
+            SetupSizes();
+            var saveImage = new Button { Text = "บันทึกรูป · Save image…", AutoSize = true, Margin = new Padding(0, 6, 0, 0) };
+            saveImage.Click += async delegate
+            {
+                saveImage.Enabled = false;
+                try { await SaveImage(); }
+                finally { saveImage.Enabled = true; }
+            };
+            previewBox.Controls.Add(sizeBox);
+            previewBox.Controls.Add(saveImage);
             layout.Controls.Add(previewBox, 2, 0);
             layout.SetRowSpan(previewBox, layout.RowCount);
 
@@ -91,8 +104,15 @@ namespace PictogramScreen
             var cancel = new Button { Text = "ยกเลิก · Cancel", AutoSize = true, MinimumSize = new Size(120, 40), DialogResult = DialogResult.Cancel };
             var reset = new Button { Text = "คืนค่าเริ่มต้นทุกหน้าจอ · Reset screens", AutoSize = true, MinimumSize = new Size(120, 40) };
             ok.Click += delegate { Save(); };
+            var resetWho = new Button { Text = "คืนค่าชื่อ · ตำแหน่ง · Reset name & role", AutoSize = true, MinimumSize = new Size(120, 40) };
             reset.Click += delegate { FillGrid(new AppSettings()); };
-            buttons.Controls.AddRange(new Control[] { ok, cancel, reset });
+            resetWho.Click += delegate
+            {
+                var defaults = new AppSettings();
+                nameBox.Text = defaults.Name;
+                roleBox.Text = defaults.Role;
+            };
+            buttons.Controls.AddRange(new Control[] { ok, cancel, reset, resetWho });
             layout.Controls.Add(buttons, 0, layout.RowCount);
             layout.SetColumnSpan(buttons, 3);
             layout.RowCount++;
@@ -126,6 +146,45 @@ namespace PictogramScreen
                     (string)row.Cells[ColNote].Value ?? "",
                     string.Equals(accent, s.Accent, StringComparison.OrdinalIgnoreCase) ? null : accent),
                 TrayApp.Background(light, dotMatrix));
+        }
+
+        // Image sizes for "Save image": this monitor in real pixels first, then common 16:9 sizes.
+        void SetupSizes()
+        {
+            var b = Screen.FromPoint(Cursor.Position).Bounds;
+            sizes.Add(new Size(b.Width, b.Height));
+            sizeBox.Items.Add("หน้าจอนี้ · This screen " + b.Width + " × " + b.Height);
+            foreach (var s in new[] { new Size(1920, 1080), new Size(2560, 1440), new Size(3840, 2160) })
+            {
+                if (s == sizes[0]) continue;
+                sizes.Add(s);
+                sizeBox.Items.Add(s.Width + " × " + s.Height + (s.Width == 1920 ? " Full HD" : s.Width == 2560 ? " QHD" : " 4K"));
+            }
+            sizeBox.SelectedIndex = 0;
+        }
+
+        async Task SaveImage()
+        {
+            if (!preview.Ready || grid.Rows.Count == 0) return;
+            var size = sizes[sizeBox.SelectedIndex];
+            var s = screens[grid.CurrentCell != null ? grid.CurrentCell.RowIndex : 0];
+            using (var dlg = new SaveFileDialog
+            {
+                Filter = "PNG (*.png)|*.png",
+                FileName = s.Id + "-" + (designBox.SelectedIndex == 1 ? "dotmatrix" : "pictogram") + "-" + size.Width + "x" + size.Height + ".png",
+            })
+            {
+                if (dlg.ShowDialog(this) != DialogResult.OK) return;
+                try
+                {
+                    File.WriteAllBytes(dlg.FileName, await preview.CaptureAsync(size.Width, size.Height));
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(this, "บันทึกรูปไม่สำเร็จ · Could not save the image.\n\n" + ex.Message,
+                        Program.AppName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+            }
         }
 
         static void AddRow(TableLayoutPanel layout, string label, Control control)

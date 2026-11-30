@@ -95,8 +95,8 @@ Double-click the tray icon to open **Settings**:
 
 | Setting | Description |
 | --- | --- |
-| Name / Role | Shown at the top left of every screen |
-| Design | `Pictogram` (default) or `Dot Matrix`. The preview beside it shows the selected screen with your settings. Also in the tray menu under **Design** |
+| Name / Role | Shown at the top left of every screen. **Reset name & role** puts back the placeholders (also in the web settings) |
+| Design | `Pictogram` (default) or `Dot Matrix`. The preview beside it shows the selected screen with your settings. **Save image** under the preview saves it as a PNG at this monitor's real size, or at 1920×1080, 2560×1440 or 3840×2160. Also in the tray menu under **Design** |
 | Theme | `dark` or `light` |
 | Lock Windows on dismiss | Lock Windows after the screen is dismissed (on by default) |
 | Start with Windows | Launch the app when you sign in |
