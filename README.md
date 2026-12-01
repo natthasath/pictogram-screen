@@ -156,3 +156,7 @@ Press **Ctrl+Alt+Shift** plus a screen's key (see [Lock Screens](#️-lock-scree
 - [Lucide](https://lucide.dev) icons in the Settings window, tray flyout and notifications, licensed under the ISC License
 - [IBM Plex Sans Thai](https://github.com/google/fonts/tree/main/ofl/ibmplexsansthai), licensed under the SIL Open Font License (`app/web/fonts/OFL.txt`)
 - [Microsoft Edge WebView2](https://developer.microsoft.com/microsoft-edge/webview2/), which renders the lock screen
+
+### 📄 License
+
+Pictogram Screen is licensed under the GNU General Public License v2.0 or later. See [LICENSE](LICENSE).
