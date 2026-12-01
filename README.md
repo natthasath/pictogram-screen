@@ -2,14 +2,16 @@
 
 A full-screen status board to leave on your monitor when you step away. It shows one of 16 bilingual (Thai · English) pictogram screens with a live clock and your name, so people know where you are and when you'll be back.
 
+![release](https://img.shields.io/github/v/release/natthasath/pictogram-screen)
 ![platform](https://img.shields.io/badge/platform-windows%2011-0078D4)
 ![.NET Framework](https://img.shields.io/badge/.NET%20Framework-4.8-512BD4)
+![license](https://img.shields.io/github/license/natthasath/pictogram-screen)
 
 ![overview](images/overview.png)
 
 ### ✨ Features
 
-- **Two forms**: a Windows 11 tray app (`dist\PictogramScreen.exe`) and a plain web page (`index.html`)
+- **Two forms**: a Windows 11 tray app (installer or standalone `PictogramScreen.exe`) and a plain web page (`index.html`)
 - **16 status screens**: in a meeting, lunch, out of office, server room and more, each with its own pictogram and accent color
 - **Two designs**: `Pictogram` (default), or `Dot Matrix`, an LED-style board with a 21×21 dot icon, a large clock and an "away for" timer
 - **Global hotkeys**: the tray app listens from any program and covers every monitor
@@ -67,6 +69,7 @@ Each screen has a default hotkey, **Ctrl+Alt+Shift** + the key below. The note i
 | `src/dotmatrix.js` | Dot Matrix design: the 21×21 dot icon of each screen and its rendering |
 | `src/app.js` | Web page: rendering, clock, hotkeys and settings |
 | `src/styles.css` | 1920×1080 layout, scaled to fit any display |
+| `app/make-icon.ps1` | Draws the app icon: a white dot-matrix P with an orange dot on a black tile |
 | `app/setup.iss` | Inno Setup script for the installer `dist\PictogramScreen-Setup.exe` |
 | `build.ps1` | Builds `dist\PictogramScreen.exe` and the installer |
 
@@ -78,7 +81,7 @@ Each screen has a default hotkey, **Ctrl+Alt+Shift** + the key below. The note i
 
 ### 🚀 Installation
 
-Run the installer `dist\PictogramScreen-Setup.exe`. It installs for the current user only (no admin prompt) into `%LOCALAPPDATA%\Programs\Pictogram Screen` and adds a Start menu shortcut. Uninstall it from **Settings › Apps**. To install without any prompts:
+Download `PictogramScreen-Setup.exe` from the [latest release](https://github.com/natthasath/pictogram-screen/releases/latest) (also in `dist\`) and run it. It installs for the current user only (no admin prompt) into `%LOCALAPPDATA%\Programs\Pictogram Screen` and adds a Start menu shortcut. Uninstall it from **Settings › Apps**. To install without any prompts:
 
 ```powershell
 .\dist\PictogramScreen-Setup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
@@ -157,6 +160,6 @@ Press **Ctrl+Alt+Shift** plus a screen's key (see [Lock Screens](#️-lock-scree
 - [IBM Plex Sans Thai](https://github.com/google/fonts/tree/main/ofl/ibmplexsansthai), licensed under the SIL Open Font License (`app/web/fonts/OFL.txt`)
 - [Microsoft Edge WebView2](https://developer.microsoft.com/microsoft-edge/webview2/), which renders the lock screen
 
-### 📄 License
+### 📜 License
 
-Pictogram Screen is licensed under the GNU General Public License v2.0 or later. See [LICENSE](LICENSE).
+This project is licensed under the [GNU General Public License v2.0 or later](LICENSE).
