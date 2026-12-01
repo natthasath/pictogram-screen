@@ -8,7 +8,7 @@ const host = window.chrome.webview;
 function show(msg) {
   const panel = $('panel');
   panel.dataset.kind = msg.kind;
-  $('glyph').setAttribute('href', msg.kind === 'warning' ? '#i-alert' : '#i-lock');
+  $('glyph').setAttribute('href', msg.kind === 'warning' ? '#i-alert' : '#i-logo');
   $('title').textContent = msg.title;
   $('body').textContent = msg.body;
   $('actions').hidden = !msg.action;

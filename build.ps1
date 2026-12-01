@@ -1,5 +1,7 @@
 # Builds dist\PictogramScreen.exe with the C# compiler that ships with Windows (.NET Framework 4.8).
 # No SDK install needed. Downloads the WebView2 SDK and the IBM Plex Sans Thai font on first run.
+# If Inno Setup 6 is installed, also builds the installer dist\PictogramScreen-Setup.exe.
+param([string]$Version = '1.1.0')
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 
@@ -36,6 +38,16 @@ foreach ($w in 'Regular', 'Medium', 'SemiBold', 'Bold') {
 
 & "$PSScriptRoot\app\make-icon.ps1" -Out "$obj\app.ico"
 
+# Version info shown in the exe's file properties.
+@"
+using System.Reflection;
+[assembly: AssemblyTitle("Pictogram Screen")]
+[assembly: AssemblyProduct("Pictogram Screen")]
+[assembly: AssemblyCompany("Natthasath Saksupanara")]
+[assembly: AssemblyVersion("$Version.0")]
+[assembly: AssemblyFileVersion("$Version.0")]
+"@ | Set-Content "$obj\AssemblyInfo.cs" -Encoding UTF8
+
 $lib = "$pkg\lib\net462"
 $resources = @(
     "/resource:$obj\app.ico,app.ico"
@@ -57,7 +69,23 @@ Get-ChildItem app\web -Recurse -File | ForEach-Object {
     /win32icon:$obj\app.ico /win32manifest:app\app.manifest `
     /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Web.Extensions.dll `
     /r:$lib\Microsoft.Web.WebView2.Core.dll /r:$lib\Microsoft.Web.WebView2.WinForms.dll `
-    @resources (Get-ChildItem app\src\*.cs | ForEach-Object FullName)
+    @resources "$obj\AssemblyInfo.cs" (Get-ChildItem app\src\*.cs | ForEach-Object FullName)
 if ($LASTEXITCODE -ne 0) { throw "Build failed" }
 
-Get-Item dist\PictogramScreen.exe | Select-Object FullName, @{ n = 'SizeKB'; e = { [int]($_.Length / 1KB) } }
+$outputs = @('dist\PictogramScreen.exe')
+
+$iscc = @(
+    (Get-Command ISCC.exe -ErrorAction SilentlyContinue).Source
+    "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe"
+    "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+    "$env:ProgramFiles\Inno Setup 6\ISCC.exe"
+) | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
+if ($iscc) {
+    & $iscc /Q "/DAppVersion=$Version" app\setup.iss
+    if ($LASTEXITCODE -ne 0) { throw "Installer build failed" }
+    $outputs += 'dist\PictogramScreen-Setup.exe'
+} else {
+    Write-Warning "Inno Setup 6 not found, skipping the installer. Install it with: winget install JRSoftware.InnoSetup"
+}
+
+Get-Item $outputs | Select-Object FullName, @{ n = 'SizeKB'; e = { [int]($_.Length / 1KB) } }

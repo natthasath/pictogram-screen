@@ -1,4 +1,4 @@
-# Draws the app icon (blue tile, white padlock) and writes a multi-size PNG .ico.
+# Draws the app icon (black tile, white dot-matrix letter P, one orange dot) and writes a multi-size PNG .ico.
 param([Parameter(Mandatory)] [string] $Out)
 
 Add-Type -AssemblyName System.Drawing
@@ -14,21 +14,25 @@ function New-Frame([int] $size) {
     $tile.AddArc(8, 8, $r, $r, 180, 90); $tile.AddArc(248 - $r, 8, $r, $r, 270, 90)
     $tile.AddArc(248 - $r, 248 - $r, $r, $r, 0, 90); $tile.AddArc(8, 248 - $r, $r, $r, 90, 90)
     $tile.CloseFigure()
-    $g.FillPath((New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(0x2F, 0x80, 0xED))), $tile)
+    $g.FillPath((New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(0x11, 0x11, 0x11))), $tile)
 
-    $white = [System.Drawing.Brushes]::White
-    $pen = New-Object System.Drawing.Pen ([System.Drawing.Color]::White), 26
-    $pen.StartCap = 'Round'; $pen.EndCap = 'Round'
-    $g.DrawArc($pen, 84, 52, 88, 96, 180, 180)
-    $g.DrawLine($pen, 84, 100, 84, 120); $g.DrawLine($pen, 172, 100, 172, 120)
-
-    $body = New-Object System.Drawing.Drawing2D.GraphicsPath
-    $br = 28
-    $body.AddArc(60, 118, $br, $br, 180, 90); $body.AddArc(196 - $br, 118, $br, $br, 270, 90)
-    $body.AddArc(196 - $br, 210 - $br, $br, $br, 0, 90); $body.AddArc(60, 210 - $br, $br, $br, 90, 90)
-    $body.CloseFigure()
-    $g.FillPath($white, $body)
-    $g.FillEllipse((New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(0x2F, 0x80, 0xED))), 114, 148, 28, 28)
+    # The letter P on a 5x7 dot grid; unlit dots stay faintly visible from 32px up.
+    $rows = '####o', '#...#', '#...#', '####.', '#....', '#....', '#....'
+    $lit = [System.Drawing.Brushes]::White
+    $accent = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(0xFF, 0x6B, 0x1A))
+    $dim = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(56, 255, 255, 255))
+    $pitch = 28; $d = 22
+    $x0 = 128 - (4 * $pitch + $d) / 2; $y0 = 128 - (6 * $pitch + $d) / 2
+    for ($y = 0; $y -lt 7; $y++) {
+        for ($x = 0; $x -lt 5; $x++) {
+            $c = $rows[$y][$x]
+            if ($c -eq 'o' -or ($c -eq '.' -and $size -lt 32)) { continue }
+            $g.FillEllipse($(if ($c -eq '#') { $lit } else { $dim }), $x0 + $x * $pitch, $y0 + $y * $pitch, $d, $d)
+        }
+    }
+    # The orange accent sits in the 'o' cell, larger than a dot and nudged out to the top-right corner.
+    $ad = 40; $ax = $x0 + 4 * $pitch + $d / 2 + 6; $ay = $y0 + $d / 2 - 6
+    $g.FillEllipse($accent, $ax - $ad / 2, $ay - $ad / 2, $ad, $ad)
 
     $g.Dispose()
     $ms = New-Object System.IO.MemoryStream

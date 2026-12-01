@@ -67,26 +67,33 @@ Each screen has a default hotkey, **Ctrl+Alt+Shift** + the key below. The note i
 | `src/dotmatrix.js` | Dot Matrix design: the 21×21 dot icon of each screen and its rendering |
 | `src/app.js` | Web page: rendering, clock, hotkeys and settings |
 | `src/styles.css` | 1920×1080 layout, scaled to fit any display |
-| `build.ps1` | Builds `dist\PictogramScreen.exe` |
+| `app/setup.iss` | Inno Setup script for the installer `dist\PictogramScreen-Setup.exe` |
+| `build.ps1` | Builds `dist\PictogramScreen.exe` and the installer |
 
 ### ✅ Requirements
 
 - **Windows app**: Windows 11 with the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) (included with Windows 11)
-- **Build**: nothing to install. `build.ps1` uses the C# compiler built into Windows (.NET Framework 4.8)
+- **Build**: nothing to install. `build.ps1` uses the C# compiler built into Windows (.NET Framework 4.8). The installer also needs Inno Setup 6
 - **Web page**: any modern browser
 
 ### 🚀 Installation
 
-Run the prebuilt app:
+Run the installer `dist\PictogramScreen-Setup.exe`. It installs for the current user only (no admin prompt) into `%LOCALAPPDATA%\Programs\Pictogram Screen` and adds a Start menu shortcut. Uninstall it from **Settings › Apps**. To install without any prompts:
+
+```powershell
+.\dist\PictogramScreen-Setup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
+```
+
+Or run the app directly without installing:
 
 ```powershell
 .\dist\PictogramScreen.exe
 ```
 
-Or build it from source. On the first run, the script downloads the WebView2 SDK and any missing fonts (IBM Plex Sans Thai, Doto, Geist):
+Or build it from source. On the first run, the script downloads the WebView2 SDK and any missing fonts (IBM Plex Sans Thai, Doto, Geist). It also builds the installer when [Inno Setup 6](https://jrsoftware.org/isinfo.php) is installed (`winget install JRSoftware.InnoSetup`). `-Version` sets the version written to the exe and the installer:
 
 ```powershell
-.\build.ps1
+.\build.ps1 -Version 1.1.0
 ```
 
 For the web version, open `index.html` in a browser. No build or server is needed.

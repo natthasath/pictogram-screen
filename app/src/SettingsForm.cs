@@ -18,6 +18,9 @@ namespace PictogramScreen
     {
         [DllImport("dwmapi.dll")]
         static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
+
+        [DllImport("user32.dll")]
+        static extern bool SetForegroundWindow(IntPtr hWnd);
         const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
 
         readonly List<ScreenDef> screens;
@@ -39,7 +42,6 @@ namespace PictogramScreen
             StartPosition = FormStartPosition.CenterScreen;
             ClientSize = new Size(1240, 820);
             MinimumSize = new Size(900, 600);
-            TopMost = true;
 
             // Same color as the page background, so nothing flashes white while it loads.
             BackColor = dark ? Color.FromArgb(0x19, 0x19, 0x19) : Color.FromArgb(0xFA, 0xFA, 0xFA);
@@ -62,6 +64,17 @@ namespace PictogramScreen
             base.OnHandleCreated(e);
             int on = dark ? 1 : 0; // dark title bar to match the page
             DwmSetWindowAttribute(Handle, DWMWA_USE_IMMERSIVE_DARK_MODE, ref on, sizeof(int));
+        }
+
+        // Opened from the tray, so Windows may keep it behind the active app. Raise it once,
+        // then let it stack like any other window.
+        protected override void OnShown(EventArgs e)
+        {
+            base.OnShown(e);
+            TopMost = true;
+            TopMost = false;
+            Activate();
+            SetForegroundWindow(Handle);
         }
 
         async void Init(Task<CoreWebView2Environment> envTask)
