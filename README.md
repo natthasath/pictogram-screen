@@ -7,7 +7,7 @@ A full-screen status board to leave on your monitor when you step away. It shows
 ![.NET Framework](https://img.shields.io/badge/.NET%20Framework-4.8-512BD4)
 ![license](https://img.shields.io/github/license/natthasath/pictogram-screen)
 
-![overview](images/overview.png)
+![banner](images/banner.svg)
 
 ### ✨ Features
 
@@ -81,7 +81,13 @@ Each screen has a default hotkey, **Ctrl+Alt+Shift** + the key below. The note i
 
 ### 🚀 Installation
 
-Download `PictogramScreen-Setup.exe` from the [latest release](https://github.com/natthasath/pictogram-screen/releases/latest) (also in `dist\`) and run it. It installs for the current user only (no admin prompt) into `%LOCALAPPDATA%\Programs\Pictogram Screen` and adds a Start menu shortcut. Uninstall it from **Settings › Apps**. To install without any prompts:
+Install it with [winget](https://learn.microsoft.com/windows/package-manager/winget/):
+
+```powershell
+winget install Natthasath.PictogramScreen
+```
+
+Or download `PictogramScreen-Setup.exe` from the [latest release](https://github.com/natthasath/pictogram-screen/releases/latest) (also in `dist\`) and run it. It installs for the current user only (no admin prompt) into `%LOCALAPPDATA%\Programs\Pictogram Screen` and adds a Start menu shortcut. Uninstall it from **Settings › Apps**. To install without any prompts:
 
 ```powershell
 .\dist\PictogramScreen-Setup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
