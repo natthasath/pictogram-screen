@@ -1,4 +1,4 @@
-# 🎉 Lock Screen Pictograms
+# 🎉 Pictogram Screen
 
 A full-screen status board to leave on your monitor when you step away. It shows one of 16 bilingual (Thai · English) pictogram screens with a live clock and your name, so people know where you are and when you'll be back.
 
